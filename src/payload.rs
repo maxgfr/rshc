@@ -353,8 +353,8 @@ mod tests {
 
         let mut cursor = Cursor::new(&buf);
         let restored = Payload::deserialize(&mut cursor).unwrap();
-        for i in 0..15 {
-            assert!(restored.arrays[i].is_empty());
+        for array in &restored.arrays {
+            assert!(array.is_empty());
         }
     }
 
