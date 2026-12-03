@@ -22,12 +22,12 @@ chrono = "0.4"
 anyhow = "1"
 libc = "0.2"
 # Crypto dependencies pinned to exact versions for supply chain security
-sha2 = "=0.10.9"
+sha2 = "=0.11.3"
 flate2 = "1"
-aes-gcm = "=0.10.3"
-chacha20poly1305 = "=0.10.1"
-zeroize = { version = "=1.8.2", features = ["zeroize_derive"] }
-argon2 = "=0.5.3"
+aes-gcm = "=0.11.1"
+chacha20poly1305 = "=0.11.0"
+zeroize = { version = "=1.9.2", features = ["zeroize_derive"] }
+argon2 = "=0.6.0"
 # Constant-time comparison to prevent timing side-channel attacks
 subtle = "2"
 # Compile-time string encryption (strings never appear in plaintext in the binary)
