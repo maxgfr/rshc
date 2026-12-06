@@ -1,6 +1,6 @@
 use anyhow::{bail, Result};
-use chrono::{Local, NaiveDate, TimeZone};
 use clap::Parser;
+use jiff::{civil::DateTime, tz::TimeZone};
 
 #[derive(Parser, Debug)]
 #[command(
@@ -105,7 +105,7 @@ pub struct Cli {
     #[arg(short = '2', long = "mmap2", help_heading = "Compilation")]
     pub mmap2: bool,
 
-    /// Use AES-256-GCM encryption instead of RC4 (native mode only)
+    /// Add AES-256-GCM encryption on top of RC4 (native mode only)
     #[arg(long = "aes", help_heading = "Compilation", requires = "native")]
     pub aes: bool,
 
@@ -205,25 +205,22 @@ fn parse_expiry_str(s: &str) -> Result<String> {
     if parts.len() != 3 {
         bail!("rshc parse(-e {}): Not a valid value", s);
     }
-    let day: u32 = parts[0]
+    let day: i8 = parts[0]
         .parse()
         .map_err(|_| anyhow::anyhow!("rshc parse(-e {}): Not a valid value", s))?;
-    let month: u32 = parts[1]
+    let month: i8 = parts[1]
         .parse()
         .map_err(|_| anyhow::anyhow!("rshc parse(-e {}): Not a valid value", s))?;
-    let year: i32 = parts[2]
+    let year: i16 = parts[2]
         .parse()
         .map_err(|_| anyhow::anyhow!("rshc parse(-e {}): Not a valid value", s))?;
-    let date = NaiveDate::from_ymd_opt(year, month, day)
-        .ok_or_else(|| anyhow::anyhow!("rshc parse(-e {}): Not a valid value", s))?;
-    let datetime = date
-        .and_hms_opt(0, 0, 0)
-        .ok_or_else(|| anyhow::anyhow!("rshc parse(-e {}): invalid time", s))?;
-    let local = Local
-        .from_local_datetime(&datetime)
-        .single()
-        .ok_or_else(|| anyhow::anyhow!("rshc parse(-e {}): ambiguous datetime", s))?;
-    Ok(format!("{}", local.timestamp()))
+    let datetime = DateTime::new(year, month, day, 0, 0, 0, 0)
+        .map_err(|_| anyhow::anyhow!("rshc parse(-e {}): Not a valid value", s))?;
+    let local = TimeZone::system()
+        .to_ambiguous_zoned_datetime(datetime)
+        .unambiguous()
+        .map_err(|_| anyhow::anyhow!("rshc parse(-e {}): ambiguous datetime", s))?;
+    Ok(local.timestamp().as_second().to_string())
 }
 
 impl Cli {
@@ -261,6 +258,8 @@ mod tests {
     #[test]
     fn test_parse_expiry_invalid_date() {
         assert!(parse_expiry_str("32/13/2030").is_err());
+        assert!(parse_expiry_str("29/02/2029").is_err());
+        assert!(parse_expiry_str("29/02/2032").is_ok());
     }
 
     #[test]

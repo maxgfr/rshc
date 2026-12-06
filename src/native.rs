@@ -163,6 +163,7 @@ pub fn build_native(
         Some(o) => o.to_string(),
         None => format!("{}.x", file),
     };
+    crate::compiler::ensure_distinct_paths(&runner_path, std::path::Path::new(&out))?;
 
     if verbose {
         eprintln!(
@@ -282,23 +283,21 @@ pub fn build_native(
         ..Default::default()
     };
 
-    // Remove existing output file if present (avoids permission errors on overwrite)
-    if std::path::Path::new(&out).exists() {
-        std::fs::remove_file(&out)
-            .map_err(|e| anyhow::anyhow!("rshc: removing existing {}: {}", out, e))?;
-    }
+    // Keep an existing binary until the new one is completely written.
+    let staged = crate::compiler::StagedOutput::new(std::path::Path::new(&out))?;
+    let staged_path = staged.path();
 
     // Copy runner binary to output
-    std::fs::copy(&runner_path, &out)
+    std::fs::copy(&runner_path, &staged_path)
         .map_err(|e| anyhow::anyhow!("rshc: copying runner to {}: {}", out, e))?;
 
     // Set restrictive permissions during build (owner-only) to prevent reads during construction
     #[cfg(unix)]
-    std::fs::set_permissions(&out, std::fs::Permissions::from_mode(0o700))
+    std::fs::set_permissions(&staged_path, std::fs::Permissions::from_mode(0o700))
         .map_err(|e| anyhow::anyhow!("rshc: setting permissions on {}: {}", out, e))?;
 
     // Compute integrity hash of the runner binary (before payload append)
-    let integrity_hash = security::hash_file(std::path::Path::new(&out))
+    let integrity_hash = security::hash_file(&staged_path)
         .map_err(|e| anyhow::anyhow!("rshc: hashing runner binary: {}", e))?;
 
     // We need to set the integrity hash in the payload. Since Payload doesn't have
@@ -311,7 +310,7 @@ pub fn build_native(
     // Append payload
     let mut f = std::fs::OpenOptions::new()
         .append(true)
-        .open(&out)
+        .open(&staged_path)
         .map_err(|e| anyhow::anyhow!("rshc: opening {} for append: {}", out, e))?;
 
     let mut w = BufWriter::new(&mut f);
@@ -324,8 +323,10 @@ pub fn build_native(
 
     // Set final permissions
     #[cfg(unix)]
-    std::fs::set_permissions(&out, std::fs::Permissions::from_mode(0o775))
+    std::fs::set_permissions(&staged_path, std::fs::Permissions::from_mode(0o775))
         .map_err(|e| anyhow::anyhow!("rshc: setting permissions on {}: {}", out, e))?;
+
+    staged.commit()?;
 
     if verbose {
         eprintln!("rshc: native binary written to {}", out);

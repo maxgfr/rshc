@@ -2,6 +2,7 @@
 name = "rshc"
 version = "1.6.2"
 edition = "2021"
+rust-version = "1.90"
 
 [lib]
 name = "rshc"
@@ -18,18 +19,15 @@ path = "src/bin/rshc-runner.rs"
 [dependencies]
 clap = { version = "4", features = ["derive"] }
 rand = "0.8"
-chrono = "0.4"
+jiff = "1"
 anyhow = "1"
 libc = "0.2"
-# Crypto dependencies pinned to exact versions for supply chain security
-sha2 = "=0.10.9"
 flate2 = "1"
-aes-gcm = "=0.10.3"
+tempfile = "3"
+# Crypto dependencies pinned to exact versions for supply chain security.
+pqbox = { version = "=1.2.1", default-features = false, features = ["password"] }
 chacha20poly1305 = "=0.10.1"
-zeroize = { version = "=1.8.2", features = ["zeroize_derive"] }
-argon2 = "=0.5.3"
-# Constant-time comparison to prevent timing side-channel attacks
-subtle = "2"
+zeroize = { version = "=1.9.2", features = ["zeroize_derive"] }
 # Compile-time string encryption (strings never appear in plaintext in the binary)
 obfstr = "0.4"
 
@@ -42,7 +40,6 @@ codegen-units = 1
 [dev-dependencies]
 assert_cmd = "2"
 predicates = "3"
-tempfile = "3"
 criterion = { version = "0.5", features = ["html_reports"] }
 
 [[bench]]

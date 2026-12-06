@@ -1,19 +1,13 @@
-use aes_gcm::aead::{Aead, KeyInit};
-use aes_gcm::{Aes256Gcm, Key, Nonce};
+use pqbox::aead::{self, Algorithm};
 use zeroize::Zeroize;
 
 /// Encrypt data with AES-256-GCM.
 /// Returns (ciphertext_with_tag, nonce).
 pub fn aes_encrypt(data: &[u8], key: &[u8; 32]) -> Result<(Vec<u8>, [u8; 12]), String> {
-    let key = Key::<Aes256Gcm>::from_slice(key);
-    let cipher = Aes256Gcm::new(key);
-
     let mut nonce_bytes = [0u8; 12];
     rand::Rng::fill(&mut rand::rngs::OsRng, &mut nonce_bytes);
-    let nonce = Nonce::from_slice(&nonce_bytes);
-
-    let ciphertext = cipher
-        .encrypt(nonce, data)
+    // Preserve the existing ciphertext/tag and separate nonce representation.
+    let ciphertext = aead::encrypt_raw(Algorithm::Aes256Gcm, key, &nonce_bytes, b"", data)
         .map_err(|e| format!("AES-256-GCM encryption failed: {}", e))?;
 
     Ok((ciphertext, nonce_bytes))
@@ -25,12 +19,8 @@ pub fn aes_decrypt(
     key: &[u8; 32],
     nonce_bytes: &[u8; 12],
 ) -> Result<Vec<u8>, String> {
-    let key = Key::<Aes256Gcm>::from_slice(key);
-    let cipher = Aes256Gcm::new(key);
-    let nonce = Nonce::from_slice(nonce_bytes);
-
-    cipher
-        .decrypt(nonce, ciphertext)
+    aead::decrypt_raw(Algorithm::Aes256Gcm, key, nonce_bytes, b"", ciphertext)
+        .map(|mut plaintext| std::mem::take(&mut *plaintext))
         .map_err(|e| format!("AES-256-GCM decryption failed: {}", e))
 }
 
@@ -42,6 +32,21 @@ pub fn zero_key(key: &mut [u8; 32]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_aes_known_answer() {
+        // AES-256-GCM with all-zero key, IV and one plaintext block.
+        // The legacy wire representation is ciphertext followed by the tag.
+        let ciphertext = [
+            0xce, 0xa7, 0x40, 0x3d, 0x4d, 0x60, 0x6b, 0x6e, 0x07, 0x4e, 0xc5, 0xd3, 0xba, 0xf3,
+            0x9d, 0x18, 0xd0, 0xd1, 0xc8, 0xa7, 0x99, 0x99, 0x6b, 0xf0, 0x26, 0x5b, 0x98, 0xb5,
+            0xd4, 0x8a, 0xb9, 0x19,
+        ];
+        assert_eq!(
+            aes_decrypt(&ciphertext, &[0; 32], &[0; 12]).unwrap(),
+            [0; 16]
+        );
+    }
 
     #[test]
     fn test_aes_encrypt_decrypt_roundtrip() {

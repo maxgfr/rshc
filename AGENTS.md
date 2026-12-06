@@ -13,7 +13,7 @@ Security hardening features in native mode inspired by [chenyukang/rshc](https:/
 
 ```bash
 cargo build --release          # builds both rshc and rshc-runner
-cargo test                     # unit + integration tests (117 tests)
+cargo test                     # unit + integration tests
 cargo clippy -- -D warnings    # lint — MUST pass before pushing (CI enforces -D warnings)
 cargo fmt -- --check           # format check
 
@@ -99,7 +99,8 @@ tests/
   - `mprotect(PROT_READ)` re-enables access only at the instant of execution
   - On drop: secure zero + munlock + munmap
 - **zeroize**: All sensitive buffers (keys, passwords, decrypted text) zeroed with volatile writes after use
-- **Constant-time comparisons**: `subtle::ConstantTimeEq` for all password hash, integrity hash, and host binding comparisons — prevents timing side-channel attacks
+- **Cryptography toolkit**: Rust AES-256-GCM, Argon2id key derivation, SHA-256 and constant-time comparisons use `pqbox` (password feature only). The legacy RC4 and ChaCha20-Poly1305 implementations remain separate.
+- **Constant-time comparisons**: `pqbox::ct_eq` for password hash, integrity hash, and host binding comparisons — prevents timing side-channel attacks
 
 ### Other features
 

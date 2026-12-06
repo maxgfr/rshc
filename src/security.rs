@@ -159,13 +159,7 @@ pub fn disable_core_dump() -> bool {
 
 /// Compute SHA-256 hash of data.
 pub fn sha256(data: &[u8]) -> [u8; 32] {
-    use sha2::{Digest, Sha256};
-    let mut hasher = Sha256::new();
-    hasher.update(data);
-    let result = hasher.finalize();
-    let mut hash = [0u8; 32];
-    hash.copy_from_slice(&result);
-    hash
+    pqbox::hash::sha256(data)
 }
 
 /// Domain-separation context used to derive the password-verification hash
@@ -177,17 +171,18 @@ const PW_VERIFY_CONTEXT: &[u8] = b"rshc-pw-verify-v1";
 /// into the AEAD (AES-256-GCM / ChaCha20-Poly1305) key — the wrong password
 /// produces the wrong key, so decryption fails at the AEAD auth tag.
 pub fn derive_key_argon2(password: &[u8], salt: &[u8; 32]) -> [u8; 32] {
-    use argon2::{Algorithm, Argon2, Params, Version};
+    use pqbox::password::{derive_key, Params};
 
     // Argon2id with moderate parameters (suitable for CLI tool):
     // m=19456 KiB (~19 MB), t=2 iterations, p=1 parallelism
-    let params = Params::new(19456, 2, 1, Some(32)).expect("valid argon2 params");
-    let argon2 = Argon2::new(Algorithm::Argon2id, Version::V0x13, params);
-
+    let params = Params {
+        m_cost: 19456,
+        t_cost: 2,
+        p_cost: 1,
+    };
+    let derived = derive_key(password, salt, params, 32).expect("argon2 key derivation failed");
     let mut key = [0u8; 32];
-    argon2
-        .hash_password_into(password, salt, &mut key)
-        .expect("argon2 hash failed");
+    key.copy_from_slice(derived.as_bytes());
     key
 }
 
@@ -202,14 +197,18 @@ pub fn hash_password(password: &[u8], salt: &[u8; 32]) -> [u8; 32] {
 /// other use of the key, the stored verification hash cannot be used to
 /// reconstruct the AEAD key: the auth tag remains the true gate.
 pub fn password_verify_hash(aead_key: &[u8; 32]) -> [u8; 32] {
-    use sha2::{Digest, Sha256};
-    let mut hasher = Sha256::new();
-    hasher.update(PW_VERIFY_CONTEXT);
-    hasher.update(aead_key);
-    let result = hasher.finalize();
-    let mut hash = [0u8; 32];
-    hash.copy_from_slice(&result);
-    hash
+    pqbox::hash::sha256_parts(&[PW_VERIFY_CONTEXT, aead_key])
+}
+
+/// Remove the input line ending without changing significant password bytes.
+fn strip_password_line_ending(mut password: String) -> String {
+    if password.ends_with('\n') {
+        password.pop();
+        if password.ends_with('\r') {
+            password.pop();
+        }
+    }
+    password
 }
 
 /// Read a password from the terminal without echoing.
@@ -235,7 +234,7 @@ pub fn read_password(prompt: &str) -> std::io::Result<String> {
             eprintln!();
 
             result?;
-            Ok(password.trim_end().to_string())
+            Ok(strip_password_line_ending(password))
         }
     }
 
@@ -244,7 +243,7 @@ pub fn read_password(prompt: &str) -> std::io::Result<String> {
         use std::io::BufRead;
         let mut password = String::new();
         std::io::stdin().lock().read_line(&mut password)?;
-        Ok(password.trim_end().to_string())
+        Ok(strip_password_line_ending(password))
     }
 }
 
@@ -286,8 +285,7 @@ pub fn verify_binary_integrity(
     let runner_size = total_size - payload_size;
 
     file.seek(SeekFrom::Start(0))?;
-    let mut hasher = sha2::Sha256::new();
-    use sha2::Digest;
+    let mut hasher = pqbox::hash::Hasher::new(pqbox::hash::Algorithm::Sha256);
     let mut remaining = runner_size;
     let mut buf = vec![0u8; 8192];
     while remaining > 0 {
@@ -297,20 +295,15 @@ pub fn verify_binary_integrity(
         remaining -= to_read as u64;
     }
 
-    let actual_hash = hasher.finalize();
-    let mut hash = [0u8; 32];
-    hash.copy_from_slice(&actual_hash);
-
-    Ok(hash == *expected_hash)
+    Ok(constant_time_eq(&hasher.finalize(), expected_hash))
 }
 
 /// Compute the SHA-256 hash of a file.
 pub fn hash_file(path: &std::path::Path) -> std::io::Result<[u8; 32]> {
-    use sha2::Digest;
     use std::io::Read;
 
     let mut file = std::fs::File::open(path)?;
-    let mut hasher = sha2::Sha256::new();
+    let mut hasher = pqbox::hash::Hasher::new(pqbox::hash::Algorithm::Sha256);
     let mut buf = vec![0u8; 8192];
     loop {
         let n = file.read(&mut buf)?;
@@ -320,10 +313,7 @@ pub fn hash_file(path: &std::path::Path) -> std::io::Result<[u8; 32]> {
         hasher.update(&buf[..n]);
     }
 
-    let result = hasher.finalize();
-    let mut hash = [0u8; 32];
-    hash.copy_from_slice(&result);
-    Ok(hash)
+    Ok(hasher.finalize())
 }
 
 /// Verify that a path is not a symlink (prevent binary substitution attacks).
@@ -411,14 +401,10 @@ pub fn set_no_new_privs() -> bool {
 // --- Advanced Security Features ---
 
 /// Constant-time byte comparison to prevent timing side-channel attacks.
-/// Uses the `subtle` crate's constant-time equality check.
+/// Uses pqbox's constant-time equality check.
 /// Critical for password hash and integrity hash comparisons.
 pub fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
-    use subtle::ConstantTimeEq;
-    if a.len() != b.len() {
-        return false;
-    }
-    a.ct_eq(b).into()
+    pqbox::ct_eq(a, b)
 }
 
 /// SIGTRAP-based anti-debug detection.
@@ -1093,6 +1079,31 @@ mod tests {
     }
 
     #[test]
+    fn test_argon2_key_compatibility() {
+        // Previously produced by argon2 0.5.3 with the same salt and costs.
+        let expected = [
+            0x74, 0xe0, 0x12, 0x25, 0x0a, 0x7b, 0x50, 0xf6, 0x29, 0xb0, 0x2b, 0x9d, 0x5a, 0x1f,
+            0x20, 0xb6, 0x53, 0xc2, 0x0a, 0x73, 0xfa, 0x44, 0xa6, 0x2a, 0xf9, 0x84, 0xf3, 0xc6,
+            0x8e, 0xf9, 0x5b, 0x3f,
+        ];
+        assert_eq!(derive_key_argon2(b"password", &[0x11; 32]), expected);
+    }
+
+    #[test]
+    fn test_password_verify_hash_domain() {
+        let key = [0x42u8; 32];
+        let data = [b"rshc-pw-verify-v1".as_slice(), &key].concat();
+        assert_eq!(password_verify_hash(&key), sha256(&data));
+    }
+
+    #[test]
+    fn test_password_line_ending() {
+        for input in [" secret \t\n", " secret \t\r\n", " secret \t"] {
+            assert_eq!(strip_password_line_ending(input.to_owned()), " secret \t");
+        }
+    }
+
+    #[test]
     fn test_hash_password_argon2_different_salts() {
         let salt1 = [0x11u8; 32];
         let salt2 = [0x22u8; 32];
@@ -1136,6 +1147,15 @@ mod tests {
 
         let expected = sha256(b"test file content");
         assert_eq!(hash1, expected);
+    }
+
+    #[test]
+    fn test_hash_file_multiple_chunks() {
+        let data = vec![0x42u8; 8192 * 3 + 1];
+        let mut tmp = tempfile::NamedTempFile::new().unwrap();
+        use std::io::Write;
+        tmp.write_all(&data).unwrap();
+        assert_eq!(hash_file(tmp.path()).unwrap(), sha256(&data));
     }
 
     #[test]

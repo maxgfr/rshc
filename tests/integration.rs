@@ -113,6 +113,114 @@ fn test_nonexistent_script() {
         .failure();
 }
 
+#[test]
+fn test_refuses_to_overwrite_input_script() {
+    let contents = "#!/bin/sh\necho hello\n";
+    for native in [false, true] {
+        let script = create_script(contents);
+        let path = script.path().to_str().unwrap();
+        let mut cmd = Command::cargo_bin("rshc").unwrap();
+        cmd.args(["-f", path, "-o", path]);
+        if native {
+            cmd.arg("-n");
+        }
+        cmd.assert()
+            .failure()
+            .stderr(predicate::str::contains("paths must be distinct"));
+        assert_eq!(std::fs::read_to_string(path).unwrap(), contents);
+    }
+}
+
+#[test]
+fn test_refuses_output_matching_generated_c_path() {
+    let script = create_script("#!/bin/sh\necho hello\n");
+    let path = script.path().to_str().unwrap();
+    let output = format!("{path}.x.c");
+    Command::cargo_bin("rshc")
+        .unwrap()
+        .args(["-f", path, "-o", &output])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("paths must be distinct"));
+    assert!(!std::path::Path::new(&output).exists());
+}
+
+#[test]
+fn test_failed_compiler_preserves_existing_output() {
+    let dir = tempfile::tempdir().unwrap();
+    let script = dir.path().join("script.sh");
+    let output = dir.path().join("binary");
+    std::fs::write(&script, "#!/bin/sh\necho hello\n").unwrap();
+    std::fs::write(&output, b"previous output").unwrap();
+    Command::cargo_bin("rshc")
+        .unwrap()
+        .env("CC", dir.path().join("nonexistent-compiler"))
+        .args([
+            "-f",
+            script.to_str().unwrap(),
+            "-o",
+            output.to_str().unwrap(),
+        ])
+        .assert()
+        .failure();
+    assert_eq!(std::fs::read(&output).unwrap(), b"previous output");
+}
+
+#[cfg(unix)]
+#[test]
+fn test_refuses_generated_c_hardlink_to_input() {
+    let dir = tempfile::tempdir().unwrap();
+    let script = dir.path().join("script.sh");
+    let c_source = dir.path().join("script.sh.x.c");
+    let contents = "#!/bin/sh\necho hello\n";
+    std::fs::write(&script, contents).unwrap();
+    std::fs::hard_link(&script, &c_source).unwrap();
+    Command::cargo_bin("rshc")
+        .unwrap()
+        .args(["-f", script.to_str().unwrap()])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("paths must be distinct"));
+    assert_eq!(std::fs::read_to_string(&script).unwrap(), contents);
+}
+
+#[cfg(unix)]
+#[test]
+fn test_refuses_dangling_output_symlink() {
+    let script = create_script("#!/bin/sh\necho hello\n");
+    let dir = tempfile::tempdir().unwrap();
+    let output = dir.path().join("output");
+    let target = dir.path().join("missing");
+    std::os::unix::fs::symlink(&target, &output).unwrap();
+    Command::cargo_bin("rshc")
+        .unwrap()
+        .args([
+            "-f",
+            script.path().to_str().unwrap(),
+            "-o",
+            output.to_str().unwrap(),
+        ])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("not a regular file"));
+    assert!(!target.exists());
+}
+
+#[test]
+fn test_rejects_nul_byte_in_script() {
+    let script = create_script_bytes(b"#!/bin/sh\necho before\0echo after\n");
+    for native in [false, true] {
+        let mut cmd = Command::cargo_bin("rshc").unwrap();
+        cmd.args(["-f", script.path().to_str().unwrap()]);
+        if native {
+            cmd.arg("-n");
+        }
+        cmd.assert()
+            .failure()
+            .stderr(predicate::str::contains("embedded NUL byte"));
+    }
+}
+
 // ============================================================
 // Native mode compilation tests
 // ============================================================
@@ -937,14 +1045,14 @@ fn test_native_password_roundtrip() {
             "-o",
             outfile.to_str().unwrap(),
         ])
-        .write_stdin("s3cr3t-pass\ns3cr3t-pass\n")
+        .write_stdin("s3cr3t-pass \ns3cr3t-pass \n")
         .assert()
         .success();
 
     assert!(outfile.exists());
 
     // Correct password → runs and prints the marker.
-    let ok = run_bin_stdin(&outfile, b"s3cr3t-pass\n");
+    let ok = run_bin_stdin(&outfile, b"s3cr3t-pass \n");
     let stdout = String::from_utf8_lossy(&ok.stdout);
     assert!(
         ok.status.success(),
@@ -958,7 +1066,7 @@ fn test_native_password_roundtrip() {
     );
 
     // Wrong password → refuses with a non-zero exit and does not run the script.
-    let bad = run_bin_stdin(&outfile, b"wrong-pass\n");
+    let bad = run_bin_stdin(&outfile, b"s3cr3t-pass\n");
     assert!(
         !bad.status.success(),
         "wrong password must not run the script"

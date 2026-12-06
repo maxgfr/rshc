@@ -96,6 +96,24 @@ fn main() -> Result<()> {
     // Read script
     let text = script::read_script(file)?;
 
+    // Never replace the input script, the compiler, or the generated C source
+    // with the requested binary, even if the paths use different spellings.
+    let output = args.outfile.clone().unwrap_or_else(|| format!("{file}.x"));
+    let input_path = std::path::Path::new(file);
+    let output_path = std::path::Path::new(&output);
+    compiler::validate_destination(output_path)?;
+    compiler::ensure_distinct_paths(input_path, output_path)?;
+    let compiler_path = std::env::current_exe()?;
+    compiler::ensure_distinct_paths(&compiler_path, output_path)?;
+    if !args.native {
+        let c_source = format!("{file}.x.c");
+        let c_path = std::path::Path::new(&c_source);
+        compiler::validate_destination(c_path)?;
+        compiler::ensure_distinct_paths(input_path, c_path)?;
+        compiler::ensure_distinct_paths(output_path, c_path)?;
+        compiler::ensure_distinct_paths(&compiler_path, c_path)?;
+    }
+
     // Evaluate shell
     let shell_info = script::eval_shell(
         &text,

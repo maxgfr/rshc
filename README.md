@@ -4,6 +4,8 @@
 
 A Rust reimplementation of [SHC (Shell Script Compiler)](https://github.com/neurobin/shc). Takes a shell script, encrypts it, and compiles it into a self-contained binary that decrypts and executes the script at runtime.
 
+**Security limitation:** without password protection, the key is included in the generated artifact. Both modes provide obfuscation, not cryptographic secrecy from someone who possesses the binary.
+
 Two compilation modes are available:
 - **Classic** (default): generates C code + compiles with `cc` — compatible with the original SHC
 - **Native** (`-n`): produces a standalone Rust binary — **no C compiler required**, with enhanced security features
@@ -17,6 +19,8 @@ brew install maxgfr/tap/rshc
 ```
 
 ### From source
+
+Rust 1.90 or newer is required.
 
 ```bash
 cargo install --path .
@@ -47,7 +51,7 @@ rshc -f script.sh -v                 # verbose output
 rshc -f script.sh -t x86_64-unknown-linux-musl  # cross-compile for Linux (classic only)
 
 # Native mode enhanced features:
-rshc -f script.sh -n --aes           # AES-256-GCM encryption (instead of RC4)
+rshc -f script.sh -n --aes           # additional AES-256-GCM encryption layer
 rshc -f script.sh -n -p              # password-protected binary (Argon2id)
 rshc -f script.sh -n --compress      # compress script before encryption
 rshc -f script.sh -n --stdin-mode    # pass script via stdin (hide from /proc)
@@ -112,7 +116,9 @@ rshc -n -f script.sh -o compiled_script
 | Base | RC4 (SHC-compatible) | Obfuscation + backward compatibility |
 | Optional | AES-256-GCM (`--aes`) | Authenticated encryption + tamper detection |
 | Optional | ChaCha20-Poly1305 (`--chacha`) | AEAD, faster on ARM/CPUs without AES-NI |
-| Integrity | Randomized per-build test strings | Prevents known-plaintext attacks on RC4 |
+| Integrity | Randomized per-build test strings | Legacy consistency checks, not cryptographic authentication |
+
+The Rust AES-256-GCM, Argon2id, SHA-256 and constant-time comparison helpers use [`pqbox`](https://github.com/maxgfr/pqbox). RC4 and the original ChaCha20-Poly1305 mode are still separate implementations. The dependency migration described in [issue #3](https://github.com/maxgfr/rshc/issues/3) is therefore partial.
 
 #### Anti-debug & anti-tamper
 
@@ -129,7 +135,7 @@ rshc -n -f script.sh -o compiled_script
 - **Core dump prevention**: `RLIMIT_CORE=0` + `PR_SET_DUMPABLE=0` (verified)
 - **Binary integrity**: SHA-256 self-checksum detects tampering
 - **Runner symlink check**: prevents binary substitution attacks
-- **Constant-time comparisons**: all password/hash/integrity comparisons use `subtle::ConstantTimeEq` to prevent timing side-channel attacks
+- **Constant-time comparisons**: password, host identity and integrity hash comparisons use `pqbox::ct_eq`
 - **PR_SET_MDWE** (Linux 6.3+): denies write-execute memory mappings, blocking code injection attacks
 - **VM/hypervisor detection** (`--anti-vm`): CPUID hypervisor bit (x86_64) and DMI/SMBIOS checks (Linux) detect VMware, VirtualBox, KVM, Hyper-V, Xen, Parallels
 
@@ -148,7 +154,7 @@ rshc -n -f script.sh -p -r
 # Prompts: Password:
 ```
 
-Parameters: 19 MB memory, 2 iterations, 1 parallelism — secure against dictionary attacks even with captured binaries.
+Parameters: 19 MiB memory, 2 iterations, 1 lane. Argon2id increases the cost of password guessing, but a weak password can still be recovered by offline guessing. Use a strong, unique password.
 
 #### Process hiding
 
@@ -213,7 +219,7 @@ See [SECURITY.md](SECURITY.md) for the full threat model, including what rshc pr
 
 Release binaries are compiled with `panic = "abort"` (no unwind info), `strip = true` (no symbols), `lto = true` (link-time optimization), and `codegen-units = 1` (single compilation unit) — minimizing information available to reverse engineers.
 
-**Summary**: rshc is an obfuscation tool, not DRM. It prevents casual source code extraction and raises the bar for reverse engineering, but a determined attacker with binary access can still recover the script via memory dumps or kernel-level tracing.
+**Summary**: rshc is an obfuscation tool, not DRM. Except in password mode, a holder of the artifact has the decryption key and can recover the script. Password mode protects the encrypted script at rest, provided the password is strong; it does not guarantee secrecy while the script is executing. The embedded SHA-256 checksum is not a digital signature or proof of origin.
 
 ## Testing
 
@@ -221,7 +227,7 @@ Release binaries are compiled with `panic = "abort"` (no unwind info), `strip = 
 # Unit tests (100+ tests)
 cargo test
 
-# Integration tests (26 tests covering native mode features)
+# Integration tests (classic and native modes)
 cargo test --test integration
 
 # Benchmarks (RC4, AES-256-GCM, Argon2id, compression, payload serialization)

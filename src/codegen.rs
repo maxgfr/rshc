@@ -235,8 +235,10 @@ pub fn write_c(job: &CompileJob) -> anyhow::Result<String> {
 
     // --- Output C file ---
     let output_path = format!("{}.x.c", job.file);
+    let staged = crate::compiler::StagedOutput::new(std::path::Path::new(&output_path))?;
+    let staged_path = staged.path();
     let mut o = std::io::BufWriter::new(
-        std::fs::File::create(&output_path)
+        std::fs::File::create(&staged_path)
             .map_err(|e| anyhow::anyhow!("rshc: creating output file: {} {}", output_path, e))?,
     );
 
@@ -318,13 +320,15 @@ pub fn write_c(job: &CompileJob) -> anyhow::Result<String> {
     write!(o, "{}", RTC_CODE)?;
 
     o.flush()?;
+    drop(o);
 
     // Restrict permissions on generated C source
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&output_path, std::fs::Permissions::from_mode(0o600))?;
+        std::fs::set_permissions(&staged_path, std::fs::Permissions::from_mode(0o600))?;
     }
 
+    staged.commit()?;
     Ok(output_path)
 }

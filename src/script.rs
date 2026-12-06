@@ -44,6 +44,9 @@ pub struct ShellInfo {
 /// Matches read_script() in shc.c:1077-1114.
 pub fn read_script(path: &str) -> Result<Vec<u8>> {
     let text = std::fs::read(path).map_err(|e| anyhow::anyhow!("rshc: {}: {}", path, e))?;
+    if text.contains(&0) {
+        bail!("rshc: script contains an embedded NUL byte: {}", path);
+    }
 
     // Check current System ARG_MAX limit (Unix only)
     #[cfg(unix)]
@@ -88,19 +91,11 @@ pub fn eval_shell(
     }
     let after_shebang = trimmed[2..].trim_start();
 
-    let mut parts = after_shebang.splitn(3, char::is_whitespace);
+    let mut parts = after_shebang.split_whitespace();
     let shll = parts.next().unwrap_or("").to_string();
-    let opts_raw = parts.next().unwrap_or("").trim().to_string();
+    let opts_raw = parts.next().unwrap_or("").to_string();
     // If there's a third token, the sscanf would have matched 3 items (i > 2) → error
-    let third = parts.next().and_then(|s| {
-        let t = s.trim();
-        if t.is_empty() {
-            None
-        } else {
-            Some(t.to_string())
-        }
-    });
-    if third.is_some() {
+    if parts.next().is_some() {
         bail!("rshc: invalid first line in script: {}", first_line);
     }
 
@@ -255,6 +250,14 @@ mod tests {
     #[test]
     fn test_eval_shell_with_option() {
         let text = b"#!/bin/bash -e\necho hello\n";
+        let info = eval_shell(text, None, None, None, false).unwrap();
+        assert_eq!(info.shll, "/bin/bash");
+        assert_eq!(info.opts, "-e");
+    }
+
+    #[test]
+    fn test_eval_shell_with_repeated_whitespace() {
+        let text = b"#!  /bin/bash  \t -e  \n";
         let info = eval_shell(text, None, None, None, false).unwrap();
         assert_eq!(info.shll, "/bin/bash");
         assert_eq!(info.opts, "-e");

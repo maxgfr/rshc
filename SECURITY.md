@@ -1,5 +1,7 @@
 # Security Model
 
+rshc is an obfuscation tool, not DRM or an authenticated software distribution mechanism. Except in password mode, the decryption key is part of the executable and the script is not cryptographically secret from someone who holds that executable. Password mode derives the key using Argon2id and protects the stored script subject to password strength, but does not protect it from inspection during execution.
+
 ## What rshc protects against
 
 ### Source code extraction (static analysis)
@@ -8,7 +10,7 @@
 - Binary payload format does not expose plaintext (native mode)
 
 ### Casual reverse engineering
-- Integrity test strings are randomized per build (prevents known-plaintext attacks on RC4)
+- Integrity test strings are randomized per build (legacy consistency checks, not cryptographic authentication)
 - Error messages in the runner are XOR-obfuscated (not visible via `strings`)
 - AES-256-GCM provides authenticated encryption with tamper detection
 
@@ -20,8 +22,8 @@
 - Core dump prevention (RLIMIT_CORE=0, PR_SET_DUMPABLE=0)
 
 ### Binary tampering
-- SHA-256 integrity hash of the runner binary, verified at startup
-- AES-256-GCM provides ciphertext authentication (any modification detected)
+- SHA-256 integrity hash of the runner binary, verified at startup. This is a consistency check, not a signature or proof of origin.
+- AES-256-GCM provides ciphertext authentication. Without a password, the embedded key is available to an artifact holder, so this is not a guarantee against intentional tampering.
 
 ### Unauthorized execution
 - Password protection with Argon2id (memory-hard, GPU-resistant)
@@ -48,6 +50,7 @@ A sufficiently motivated attacker with full access to the binary **can** recover
 ### Supply chain attacks
 - The `rshc-runner` binary is verified not to be a symlink, but no cryptographic signature verification is performed.
 - Crypto dependencies are pinned to exact versions. Non-crypto dependencies use semver ranges.
+- AES-256-GCM, Argon2id, SHA-256 and constant-time comparisons in Rust use `pqbox`. RC4 and the original ChaCha20-Poly1305 implementation remain separate; the migration in issue #3 is incomplete.
 
 ### Side-channel attacks
 - No protection against timing attacks on the decryption itself.
@@ -65,7 +68,7 @@ A sufficiently motivated attacker with full access to the binary **can** recover
 | Use case | Recommended flags |
 |----------|-------------------|
 | Basic obfuscation | `rshc -f script.sh -n -r` |
-| Strong encryption | `rshc -f script.sh -n -r --aes` |
+| Additional authenticated cipher (embedded key) | `rshc -f script.sh -n -r --aes` |
 | ARM device (no AES-NI) | `rshc -f script.sh -n -r --chacha` |
 | Anti-debugging | `rshc -f script.sh -n -r -U` |
 | Password-protected | `rshc -f script.sh -n -r -p --aes` |
