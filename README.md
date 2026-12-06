@@ -1,15 +1,20 @@
-# rshc — Rust Shell Script Compiler
+# rshc — Post-quantum data wrapper & legacy shell compiler
 
 [![CI](https://github.com/maxgfr/rshc/actions/workflows/ci.yml/badge.svg)](https://github.com/maxgfr/rshc/actions/workflows/ci.yml)
 
-A Rust wrapper for transparent file packaging and post-quantum cryptography via [`pqbox`](https://github.com/maxgfr/pqbox), with historical [SHC (Shell Script Compiler)](https://github.com/neurobin/shc) compatibility.
+A thin Rust wrapper for **post-quantum file encryption, signatures, verification and transparent archives**, powered by [`pqbox`](https://github.com/maxgfr/pqbox). Historical [SHC (Shell Script Compiler)](https://github.com/neurobin/shc) compatibility remains available as a separate mode.
 
-**Legacy security limitation:** without password protection, the key is included in the generated artifact. The historical compiler modes provide obfuscation, not cryptographic secrecy from someone who possesses the binary. The independent data mode has a different key-management model.
+## Choose your mode
 
-**Modern data mode is the recommended default.** Historical executable compilation remains available for compatibility:
-- **Data** (`rshc <operation>` or `rshc data <operation>`): ordinary file packaging, post-quantum encryption and signatures delegated to `pqbox`; never executes file contents
-- **Classic** (`rshc legacy -f script.sh`): historical SHC-compatible C compilation
-- **Native** (`rshc legacy -n -f script.sh`): historical standalone runner — **no C compiler required**
+| Mode | Use case | Cryptography |
+|---|---|---|
+| **Modern (default, recommended)** — `rshc <operation>` | Protect and authenticate ordinary files | `pqbox-max` hybrid post-quantum suite by default |
+| Historical classic — `rshc legacy -f …` | SHC-compatible compilation | Legacy format; not post-quantum |
+| Historical native — `rshc legacy -n -f …` | Existing Rust runner workflows | Legacy format; not post-quantum |
+
+The modern mode is available from [v1.7.0](https://github.com/maxgfr/rshc/releases/tag/v1.7.0). It never executes decrypted file contents and does not implement its own cryptographic algorithms. Previous legacy flag syntax remains supported.
+
+**Legacy limitation:** without password protection, the decryption key is included in the generated artifact. Historical compilation provides obfuscation, not confidentiality against someone who possesses that artifact. Use the modern data mode for confidential files.
 
 ## Install
 
@@ -66,8 +71,9 @@ verification script can be used offline with externally managed keys.
 
 ### Modern mode (default and recommended): protected data and pqbox
 
-The default CLI is independent of the legacy executable compiler. The explicit
-`data` prefix is optional: `rshc seal` and `rshc data seal` are equivalent.
+Run `rshc --help` to discover the recommended default commands. This interface
+is independent of the legacy executable compiler. The explicit `data` prefix
+is optional: `rshc seal` and `rshc data seal` are equivalent.
 It uses the standard TAR library for readable archives and the official
 `pqbox` command for all cryptography. It does not embed encryption keys in
 executables, generate a runner, or execute decrypted files.
@@ -82,8 +88,10 @@ rshc keygen kem --out recipient
 rshc seal --to recipient.pub --input report.txt --output report.pqb
 rshc open --key recipient.sec --input report.pqb --output restored.txt
 
-# Optional transparent archive: this creates UNENCRYPTED data.
-rshc pack -o documents.tar report.txt appendix.txt
+# Post-quantum authentication of an ordinary document.
+rshc keygen sign --out signer
+rshc sign --key signer.sec --input report.txt --output report.sig
+rshc verify --key signer.pub --input report.txt --sig report.sig
 ```
 
 The commands `keygen`, `seal`, `open`, `sign`, `verify`, `hash`, `info` and
@@ -95,8 +103,17 @@ signatures. The end-to-end tests verify this default without an explicit
 suite option. `PQBOX_BIN` can select an explicitly installed CLI executable.
 Keep private keys outside distributed files and verify public keys independently.
 
-`pack` is not encryption; use `seal` if confidentiality is required. `pack` requires no cryptographic CLI, refuses to overwrite an existing output,
-accepts regular files only, and stores unique basenames. Decryption produces
+### Transparent archives (optional)
+
+`pack` creates an **unencrypted** TAR archive. It has no cryptographic CLI
+dependency, refuses to overwrite existing output, accepts regular files only,
+and stores unique basenames with non-executable permissions.
+
+```bash
+rshc pack -o documents.tar report.txt appendix.txt
+```
+
+Use `seal` separately when confidentiality is required. Decryption produces
 ordinary data and is not connected to either legacy executable mode.
 
 ### Legacy compilation (compatibility only)
@@ -287,16 +304,22 @@ See [SECURITY.md](SECURITY.md) for the full threat model, including what rshc pr
 
 Release binaries are compiled with `panic = "abort"` (no unwind info), `strip = true` (no symbols), `lto = true` (link-time optimization), and `codegen-units = 1` (single compilation unit) — minimizing information available to reverse engineers.
 
-**Summary**: rshc is an obfuscation tool, not DRM. Except in password mode, a holder of the artifact has the decryption key and can recover the script. Password mode protects the encrypted script at rest, provided the password is strong; it does not guarantee secrecy while the script is executing. The embedded SHA-256 checksum is not a digital signature or proof of origin.
+**Summary:** the recommended modern mode delegates data encryption and signatures to `pqbox`, with independent key management and no automatic execution. The historical compiler is an obfuscation tool, not DRM. Except in password mode, a holder of the historical artifact has the decryption key. Password protection does not guarantee secrecy during execution. The historical embedded SHA-256 checksum is not a digital signature or proof of origin.
 
 ## Testing
 
 ```bash
-# Unit tests (100+ tests)
-cargo test
+# All Rust tests, including legacy compatibility and modern data mode
+cargo test --all-targets --locked
 
 # Integration tests (classic and native modes)
 cargo test --test integration
+
+# Modern-mode cryptographic round trips and release-authentication tests
+# Requires pqbox-cli (see installation above)
+cargo build --release --locked
+bash tests/shell/data-mode.sh ./target/release/rshc
+bash tests/shell/release-auth.sh
 
 # Benchmarks (RC4, AES-256-GCM, Argon2id, compression, payload serialization)
 cargo bench
@@ -312,6 +335,8 @@ tests/shell/ttest.sh ./target/release/rshc
 ```
 
 Test coverage includes:
+- Modern default CLI, archive creation, explicit legacy routing and compatibility
+- `pqbox-max` default-suite round trips, wrong-key rejection and detached signature verification
 - RC4 encryption/decryption roundtrips
 - AES-256-GCM encryption/decryption, key derivation, tamper detection (10 tests)
 - Payload serialization V1/V2 formats, bounds checking, trailer pattern (13 tests)
@@ -357,7 +382,7 @@ At runtime:
 
 ## Acknowledgments
 
-This project is a Rust port of [**SHC**](https://github.com/neurobin/shc) by Md Jahidul Hamid, originally created by Francisco Garcia. The RC4 encryption, C runtime code, and overall architecture are directly derived from SHC.
+The historical compiler is a Rust port of [**SHC**](https://github.com/neurobin/shc) by Md Jahidul Hamid, originally created by Francisco Garcia. Its RC4 encryption and C runtime are derived from SHC. The independent modern mode delegates cryptography to [**pqbox**](https://github.com/maxgfr/pqbox).
 
 The security hardening features in native mode (anti-debug detection, memory zeroing, XOR string obfuscation, binary integrity verification, password protection) are inspired by [**chenyukang/rshc**](https://github.com/chenyukang/rshc) by Yukang Chen.
 
