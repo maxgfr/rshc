@@ -52,7 +52,7 @@ fn main() -> Result<()> {
     // Set LANG="" — matches shc.c:1357
     std::env::set_var("LANG", "");
 
-    let mut args = cli::Cli::parse();
+    let mut args = cli::Cli::parse_from(cli::route_args(std::env::args_os().collect())?);
     if let Some(mode) = args.mode.take() {
         std::process::exit(data::run(mode)?);
     }

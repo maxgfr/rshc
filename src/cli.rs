@@ -1,6 +1,32 @@
 use anyhow::{bail, Result};
 use clap::Parser;
 use jiff::{civil::DateTime, tz::TimeZone};
+use std::ffi::{OsStr, OsString};
+
+/// Prefer the independent data commands without changing historical option syntax.
+/// The explicit `legacy` prefix is an alias for the original parser.
+pub fn route_args(mut args: Vec<OsString>) -> Result<Vec<OsString>> {
+    let Some(first) = args.get(1).cloned() else {
+        args.extend([OsString::from("data"), OsString::from("--help")]);
+        return Ok(args);
+    };
+    if first == OsStr::new("legacy") {
+        args.remove(1);
+        if args
+            .get(1)
+            .is_some_and(|arg| arg == OsStr::new("data") || crate::data::is_operation(arg))
+        {
+            bail!("legacy mode accepts historical options only; use the data command separately");
+        }
+    } else if first == OsStr::new("data") && args.len() == 2 {
+        args.push(OsString::from("--help"));
+    } else if crate::data::is_operation(&first)
+        || (args.len() == 2 && (first == OsStr::new("--help") || first == OsStr::new("-h")))
+    {
+        args.insert(1, OsString::from("data"));
+    }
+    Ok(args)
+}
 
 #[derive(Parser, Debug)]
 #[command(
@@ -9,23 +35,16 @@ use jiff::{civil::DateTime, tz::TimeZone};
     subcommand_negates_reqs = true,
     args_conflicts_with_subcommands = true,
     about = "Legacy shell script compiler and transparent data wrapper",
-    long_about = "rshc compiles shell scripts into encrypted binaries.\n\n\
+    long_about = "Historical compatibility options for rshc.\n\n\
         The compiled binary decrypts and executes the original script at runtime. \
         Without password protection this is obfuscation, not source confidentiality. \
         Built-in interpreter settings include bash, zsh, dash, ksh, fish, csh, tcsh, perl and rc.\n\n\
-        The independent data mode packages ordinary files and delegates cryptography to pqbox; it never executes file contents.",
+        The recommended default is independent data mode (`rshc --help`), which delegates cryptography to pqbox and never executes file contents.",
     after_help = "\x1b[1mExamples:\x1b[0m\n  \
-        rshc -f script.sh                    Compile script.sh → script.sh.x\n  \
-        rshc -f script.sh -o binary          Compile with custom output name\n  \
-        rshc -f script.sh -e 01/01/2026      Set expiration date\n  \
-        rshc -f script.sh -r                 Make redistributable (no host binding)\n  \
-        rshc -f script.sh -UH                Untraceable + hardened binary\n  \
-        rshc -f script.sh -n                 Native mode (no C compiler needed)\n  \
-        rshc -f script.sh -n --aes           Native mode with AES-256-GCM\n  \
-        rshc -f script.sh -n -p              Native mode with password protection\n  \
-        rshc -f script.sh -n --compress      Native mode with compression\n  \
-        rshc -f script.sh -t x86_64-unknown-linux-musl   Cross-compile for musl\n  \
-        rshc data --help                     Transparent file packaging and pqbox data operations"
+        rshc legacy -f script.sh             Historical classic compilation\n  \
+        rshc legacy -n -f script.sh          Historical native compilation\n  \
+        rshc legacy -f script.sh -o binary   Custom output name\n  \
+        rshc --help                          Recommended modern data mode"
 )]
 pub struct Cli {
     #[command(subcommand)]

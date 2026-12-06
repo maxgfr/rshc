@@ -101,7 +101,11 @@ fn test_abstract_flag() {
 
 #[test]
 fn test_missing_file_flag() {
-    Command::cargo_bin("rshc").unwrap().assert().failure();
+    Command::cargo_bin("rshc")
+        .unwrap()
+        .arg("legacy")
+        .assert()
+        .failure();
 }
 
 #[test]
@@ -234,6 +238,7 @@ fn test_native_compile_basic() {
     Command::cargo_bin("rshc")
         .unwrap()
         .args([
+            "legacy",
             "-f",
             script.path().to_str().unwrap(),
             "-n",
@@ -540,6 +545,7 @@ fn test_classic_compile_basic() {
     Command::cargo_bin("rshc")
         .unwrap()
         .args([
+            "legacy",
             "-f",
             script.to_str().unwrap(),
             "-r",

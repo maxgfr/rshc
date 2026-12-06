@@ -14,6 +14,54 @@ fn data_mode_help_lists_operations() {
 }
 
 #[test]
+fn default_help_recommends_modern_mode() {
+    for args in [&[][..], &["--help"][..], &["-h"][..], &["data"][..]] {
+        Command::cargo_bin("rshc")
+            .unwrap()
+            .args(args)
+            .assert()
+            .success()
+            .stdout(predicate::str::contains("default suite: pqbox-max"))
+            .stdout(predicate::str::contains(
+                "pack creates an UNENCRYPTED archive",
+            ))
+            .stdout(predicate::str::contains("rshc legacy --help"));
+    }
+}
+
+#[test]
+fn explicit_legacy_help_preserves_historical_flags() {
+    Command::cargo_bin("rshc")
+        .unwrap()
+        .args(["legacy", "--help"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("--file"))
+        .stdout(predicate::str::contains("--native"));
+}
+
+#[test]
+fn legacy_cannot_invoke_data_subcommands() {
+    for operation in ["data", "seal", "pack"] {
+        Command::cargo_bin("rshc")
+            .unwrap()
+            .args(["legacy", operation])
+            .assert()
+            .failure()
+            .stderr(predicate::str::contains("historical options only"));
+    }
+}
+
+#[test]
+fn explicit_legacy_prefix_preserves_information_flags() {
+    Command::cargo_bin("rshc")
+        .unwrap()
+        .args(["legacy", "-A"])
+        .assert()
+        .success();
+}
+
+#[test]
 fn data_mode_pack_is_a_readable_archive() {
     let dir = tempfile::tempdir().unwrap();
     let first = dir.path().join("first document.txt");
@@ -29,7 +77,7 @@ fn data_mode_pack_is_a_readable_archive() {
     Command::cargo_bin("rshc")
         .unwrap()
         .env("PQBOX_BIN", dir.path().join("nonexistent"))
-        .args(["data", "pack", "--output"])
+        .args(["pack", "--output"])
         .arg(&output)
         .arg(&first)
         .arg(&second)
@@ -157,7 +205,7 @@ fn data_mode_preserves_arguments_and_exit_status() {
     Command::cargo_bin("rshc")
         .unwrap()
         .env("PQBOX_BIN", &stub)
-        .args(["data", "hash", "--input", "document with spaces.txt"])
+        .args(["hash", "--input", "document with spaces.txt"])
         .assert()
         .code(7)
         .stdout("hash\n--input\ndocument with spaces.txt\n");

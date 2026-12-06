@@ -4,10 +4,10 @@
 
 rshc is a Rust reimplementation of [SHC (Shell Script Compiler)](https://github.com/neurobin/shc). It has two historical compilation modes and a separate data-only wrapper:
 
-1. **Classic mode** (default): generates a C source file with an embedded RC4 decryption runtime, then compiles it with `cc`. Compatible with the original SHC.
+1. **Classic mode** (default within the historical compiler): generates a C source file with an embedded RC4 decryption runtime, then compiles it with `cc`. Compatible with the original SHC.
 2. **Native mode** (`-n`/`--native`): produces a standalone Rust binary with no C compiler dependency. The pre-compiled `rshc-runner` stub is copied and the encrypted payload is appended. Includes enhanced security features.
 
-3. **Independent data mode** (`rshc data`): creates standard readable TAR archives and delegates data-only cryptography to the official `pqbox` CLI. This mode never executes file contents and is intentionally separate from the two historical compiler modes.
+3. **Independent data mode** (recommended default, `rshc <operation>` or `rshc data <operation>`): creates standard readable TAR archives and delegates data-only cryptography to the official `pqbox` CLI. This mode never executes file contents and is intentionally separate from the two historical compiler modes. `rshc legacy` explicitly selects historical compilation; previous option syntax remains supported.
 
 Security hardening features in native mode inspired by [chenyukang/rshc](https://github.com/chenyukang/rshc).
 

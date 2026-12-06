@@ -2,14 +2,14 @@
 
 [![CI](https://github.com/maxgfr/rshc/actions/workflows/ci.yml/badge.svg)](https://github.com/maxgfr/rshc/actions/workflows/ci.yml)
 
-A Rust reimplementation of [SHC (Shell Script Compiler)](https://github.com/neurobin/shc). Takes a shell script, encrypts it, and compiles it into a self-contained binary that decrypts and executes the script at runtime.
+A Rust wrapper for transparent file packaging and post-quantum cryptography via [`pqbox`](https://github.com/maxgfr/pqbox), with historical [SHC (Shell Script Compiler)](https://github.com/neurobin/shc) compatibility.
 
 **Legacy security limitation:** without password protection, the key is included in the generated artifact. The historical compiler modes provide obfuscation, not cryptographic secrecy from someone who possesses the binary. The independent data mode has a different key-management model.
 
-The historical compilation interfaces remain unchanged, and a separate modern mode is available:
-- **Classic** (default): historical SHC-compatible C compilation
-- **Native** (`-n`): historical standalone runner — **no C compiler required**
-- **Data** (`rshc data`): transparent archives and data-only post-quantum operations delegated to `pqbox`; never executes file contents
+**Modern data mode is the recommended default.** Historical executable compilation remains available for compatibility:
+- **Data** (`rshc <operation>` or `rshc data <operation>`): ordinary file packaging, post-quantum encryption and signatures delegated to `pqbox`; never executes file contents
+- **Classic** (`rshc legacy -f script.sh`): historical SHC-compatible C compilation
+- **Native** (`rshc legacy -n -f script.sh`): historical standalone runner — **no C compiler required**
 
 ## Install
 
@@ -64,38 +64,50 @@ verification script can be used offline with externally managed keys.
 
 ## Usage
 
-### Modern mode: transparent data and pqbox
+### Modern mode (default and recommended): protected data and pqbox
 
-The new `data` subcommand is independent of the legacy executable compiler.
+The default CLI is independent of the legacy executable compiler. The explicit
+`data` prefix is optional: `rshc seal` and `rshc data seal` are equivalent.
 It uses the standard TAR library for readable archives and the official
 `pqbox` command for all cryptography. It does not embed encryption keys in
 executables, generate a runner, or execute decrypted files.
 
 ```bash
-# Create a readable archive, with ordinary (non-executable) file entries.
-rshc data pack -o documents.tar report.txt appendix.txt
-
 # Install the maintained cryptographic CLI (tested with version 1.3.0).
 cargo install pqbox-cli --version '=1.3.0' --locked
-rshc data --help
+rshc --help
+
+# Post-quantum encryption of an ordinary document (default pqbox-max suite).
+rshc keygen kem --out recipient
+rshc seal --to recipient.pub --input report.txt --output report.pqb
+rshc open --key recipient.sec --input report.pqb --output restored.txt
+
+# Optional transparent archive: this creates UNENCRYPTED data.
+rshc pack -o documents.tar report.txt appendix.txt
 ```
 
 The commands `keygen`, `seal`, `open`, `sign`, `verify`, `hash`, `info` and
 `selftest` forward their arguments and exit status directly to `pqbox`.
-Use `rshc data <operation> --help` for the authoritative options. By default,
-the cryptographic CLI selects its post-quantum `pqbox-max` suite for public-key
-operations. `PQBOX_BIN` can select an explicitly installed CLI executable.
+Use `rshc <operation> --help` for the authoritative options. By default,
+the cryptographic CLI selects its hybrid post-quantum `pqbox-max` suite:
+ML-KEM-1024 + P-384 for key establishment and ML-DSA-87 + ECDSA P-384 for
+signatures. The end-to-end tests verify this default without an explicit
+suite option. `PQBOX_BIN` can select an explicitly installed CLI executable.
 Keep private keys outside distributed files and verify public keys independently.
 
-`pack` requires no cryptographic CLI, refuses to overwrite an existing output,
+`pack` is not encryption; use `seal` if confidentiality is required. `pack` requires no cryptographic CLI, refuses to overwrite an existing output,
 accepts regular files only, and stores unique basenames. Decryption produces
 ordinary data and is not connected to either legacy executable mode.
 
-### Legacy compilation
+### Legacy compilation (compatibility only)
+
+Use `rshc legacy --help` to access the historical options. Existing invocations
+that start with a historical flag such as `-f` or `-n` are still supported.
+Neither historical executable mode uses the modern post-quantum data format.
 
 ```bash
-rshc -f script.sh                    # compile script.sh -> script.sh.x (classic, needs cc)
-rshc -f script.sh -n                 # compile using native Rust runner (no cc needed)
+rshc legacy -f script.sh             # historical classic mode (needs cc)
+rshc legacy -f script.sh -n          # historical native mode (no cc needed)
 rshc -f script.sh -o binary          # custom output name
 rshc -f script.sh -e 01/01/2025      # set expiration date
 rshc -f script.sh -r                 # relax mode (redistributable binary)
@@ -309,7 +321,7 @@ Test coverage includes:
 
 ## How it works
 
-### Classic mode (default)
+### Classic mode (default within the historical compiler)
 
 1. Reads the script and parses the shebang to identify the shell
 2. Generates a 256-byte random RC4 key + randomized integrity test strings

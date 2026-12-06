@@ -11,11 +11,25 @@ use std::process::Command;
 use anyhow::{bail, Context, Result};
 use clap::Subcommand;
 
+const PQBOX_OPERATIONS: &[&str] = &[
+    "keygen", "seal", "open", "sign", "verify", "hash", "info", "selftest",
+];
+
+fn is_pqbox_operation(operation: &OsStr) -> bool {
+    PQBOX_OPERATIONS
+        .iter()
+        .any(|name| operation == OsStr::new(name))
+}
+
+pub fn is_operation(operation: &OsStr) -> bool {
+    operation == OsStr::new("pack") || is_pqbox_operation(operation)
+}
+
 #[derive(Debug, Subcommand)]
 pub enum Mode {
-    /// Transparent archives and post-quantum operations on ordinary files.
+    /// Recommended: post-quantum operations on ordinary files, without execution.
     #[command(
-        after_help = "Operations delegated to the official pqbox CLI:\n  keygen, seal, open, sign, verify, hash, info, selftest\n\nRun `rshc data <operation> --help` for pqbox's own options.\nData mode never executes file contents. Install pqbox-cli separately."
+        after_help = "Default mode: `rshc <operation>` (or `rshc data <operation>`).\n\nCryptography delegated to pqbox (default suite: pqbox-max):\n  keygen, seal, open, sign, verify, hash, info, selftest\n  Use seal/open for encrypted data; pack creates an UNENCRYPTED archive.\n\nRun `rshc <operation> --help` for pqbox's own options.\nData mode never executes file contents. Install pqbox-cli separately.\n\nHistorical compiler (compatibility only): `rshc legacy --help`."
     )]
     Data {
         #[command(subcommand)]
@@ -113,11 +127,8 @@ fn pack(output: &Path, files: &[PathBuf]) -> Result<()> {
 }
 
 fn run_pqbox(args: &[OsString]) -> Result<i32> {
-    let allowed = [
-        "keygen", "seal", "open", "sign", "verify", "hash", "info", "selftest",
-    ];
     let operation = args.first().context("missing data operation")?;
-    if !allowed.iter().any(|name| operation == OsStr::new(name)) {
+    if !is_pqbox_operation(operation) {
         bail!(
             "unknown data operation: {} (see rshc data --help)",
             operation.to_string_lossy()

@@ -6,15 +6,20 @@ temp=$(mktemp -d "${TMPDIR:-/tmp}/rshc-data-test.XXXXXX")
 trap 'rm -r -- "$temp"' EXIT
 
 printf 'sample document\n' > "$temp/document.txt"
-"$rshc" data keygen kem --suite pqbox-max --out "$temp/recipient"
-"$rshc" data seal --to "$temp/recipient.pub" --input "$temp/document.txt" --output "$temp/document.pqb"
-"$rshc" data open --key "$temp/recipient.sec" --input "$temp/document.pqb" --output "$temp/restored.txt"
+"$rshc" keygen kem --out "$temp/recipient"
+"$rshc" seal --to "$temp/recipient.pub" --input "$temp/document.txt" --output "$temp/document.pqb"
+"$rshc" open --key "$temp/recipient.sec" --input "$temp/document.pqb" --output "$temp/restored.txt"
 cmp "$temp/document.txt" "$temp/restored.txt"
 test ! -x "$temp/restored.txt"
-"$rshc" data info "$temp/document.pqb"
+if cmp -s "$temp/document.txt" "$temp/document.pqb"; then
+    echo 'sealed document is identical to plaintext' >&2
+    exit 1
+fi
+info=$("$rshc" info "$temp/document.pqb")
+printf '%s\n' "$info" | grep -E '^suite:[[:space:]]+pqbox-max$'
 
 # A key belonging to a different recipient must not open the document.
-"$rshc" data keygen kem --suite pqbox-max --out "$temp/other"
+"$rshc" keygen kem --out "$temp/other"
 if "$rshc" data open --key "$temp/other.sec" --input "$temp/document.pqb" --output "$temp/wrong.txt"; then
     echo 'wrong recipient key unexpectedly accepted' >&2
     exit 1
@@ -28,8 +33,10 @@ if "$rshc" data open --key "$temp/recipient.sec" --input "$temp/invalid.pqb" --o
 fi
 test ! -e "$temp/invalid.txt"
 
-"$rshc" data keygen sign --suite pqbox-max --out "$temp/signer"
-"$rshc" data sign --key "$temp/signer.sec" --input "$temp/document.txt" --output "$temp/document.sig"
+"$rshc" keygen sign --out "$temp/signer"
+"$rshc" sign --key "$temp/signer.sec" --input "$temp/document.txt" --output "$temp/document.sig"
+info=$("$rshc" info "$temp/document.sig")
+printf '%s\n' "$info" | grep -E '^suite:[[:space:]]+pqbox-max$'
 "$rshc" data verify --key "$temp/signer.pub" --input "$temp/document.txt" --sig "$temp/document.sig"
 printf 'modified document\n' > "$temp/changed.txt"
 if "$rshc" data verify --key "$temp/signer.pub" --input "$temp/changed.txt" --sig "$temp/document.sig"; then
@@ -37,8 +44,8 @@ if "$rshc" data verify --key "$temp/signer.pub" --input "$temp/changed.txt" --si
     exit 1
 fi
 
-"$rshc" data hash --alg sha256 --input "$temp/document.txt"
-"$rshc" data pack -o "$temp/documents.tar" "$temp/document.txt" "$temp/changed.txt"
+"$rshc" hash --alg sha256 --input "$temp/document.txt"
+"$rshc" pack -o "$temp/documents.tar" "$temp/document.txt" "$temp/changed.txt"
 test -f "$temp/documents.tar"
-"$rshc" data selftest
+"$rshc" selftest
 echo 'Independent pqbox data-mode tests passed.'

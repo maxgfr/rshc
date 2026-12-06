@@ -6,12 +6,16 @@ The legacy rshc compiler is an obfuscation tool, not DRM or an authenticated sof
 
 The legacy compiler uses the symmetric and password primitives of `pqbox`, not its post-quantum public-key suites. The presence of this dependency does not by itself make an executable post-quantum secure. Post-quantum key establishment, such as ML-KEM ([NIST FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)), serves a different purpose from encrypting data with a symmetric key, and cannot make a key embedded in a distributed executable secret.
 
-The independent `rshc data` mode uses standard readable TAR archives and
+The recommended default data mode (`rshc <operation>` or `rshc data <operation>`) uses standard readable TAR archives and
 delegates public-key cryptography and hashing to the official `pqbox` CLI.
 It does not execute any file, decrypt into an executable loader or share
 keys with the legacy modes. Its guarantees depend on the selected pqbox
-suite and the user's independent key management. Archives themselves are
-plain data and do not imply encryption or authenticity.
+suite and the user's independent key management. The default pqbox-max suite
+is tested for key generation, encryption/decryption and signatures. Archives
+themselves are plain data and do not imply encryption or authenticity; use
+the separate seal/open operations for confidentiality. Historical compiler
+options remain available via `rshc legacy` and their previous flag syntax,
+but are not the recommended mode for confidential data.
 
 Release authentication is separate: the optional detached manifest uses
 pqbox's ML-DSA-87 + ECDSA P-384 signature suite. It covers the expected release
