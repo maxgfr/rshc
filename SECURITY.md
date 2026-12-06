@@ -1,10 +1,17 @@
 # Security Model
 
-rshc is an obfuscation tool, not DRM or an authenticated software distribution mechanism. Except in password mode, the decryption key is part of the executable and the script is not cryptographically secret from someone who holds that executable. Password mode derives the key using Argon2id and protects the stored script subject to password strength, but does not protect it from inspection during execution.
+The legacy rshc compiler is an obfuscation tool, not DRM or an authenticated software distribution mechanism. Except in password mode, the decryption key is part of the executable and the script is not cryptographically secret from someone who holds that executable. Password mode derives the key using Argon2id and protects the stored script subject to password strength, but does not protect it from inspection during execution. The independent data mode has a separate security model described below.
 
 ### Post-quantum cryptography
 
-rshc uses the symmetric and password primitives of `pqbox`, not its post-quantum public-key suites. The presence of this dependency does not by itself make an executable post-quantum secure. Post-quantum key establishment, such as ML-KEM ([NIST FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)), serves a different purpose from encrypting data with a symmetric key, and cannot make a key embedded in a distributed executable secret.
+The legacy compiler uses the symmetric and password primitives of `pqbox`, not its post-quantum public-key suites. The presence of this dependency does not by itself make an executable post-quantum secure. Post-quantum key establishment, such as ML-KEM ([NIST FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)), serves a different purpose from encrypting data with a symmetric key, and cannot make a key embedded in a distributed executable secret.
+
+The independent `rshc data` mode uses standard readable TAR archives and
+delegates public-key cryptography and hashing to the official `pqbox` CLI.
+It does not execute any file, decrypt into an executable loader or share
+keys with the legacy modes. Its guarantees depend on the selected pqbox
+suite and the user's independent key management. Archives themselves are
+plain data and do not imply encryption or authenticity.
 
 Release authentication is separate: the optional detached manifest uses
 pqbox's ML-DSA-87 + ECDSA P-384 signature suite. It covers the expected release
@@ -61,7 +68,7 @@ A sufficiently motivated attacker with full access to the binary **can** recover
 ### Supply chain attacks
 - The `rshc-runner` binary is verified not to be a symlink, but no cryptographic signature verification is performed.
 - Crypto dependencies are pinned to exact versions. Non-crypto dependencies use semver ranges.
-- AES-256-GCM, Argon2id, SHA-256 and constant-time comparisons in Rust use `pqbox`. RC4 and the original ChaCha20-Poly1305 implementation remain separate; the migration in issue #3 is incomplete.
+- Legacy AES-256-GCM, Argon2id, SHA-256 and constant-time comparisons in Rust use `pqbox`. RC4 and the original ChaCha20-Poly1305 implementation remain solely for historical compatibility. New `data` operations use the maintained pqbox CLI instead.
 
 ### Side-channel attacks
 - No protection against timing attacks on the decryption itself.

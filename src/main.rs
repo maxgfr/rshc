@@ -1,6 +1,7 @@
 mod cli;
 mod codegen;
 mod compiler;
+mod data;
 mod native;
 mod noise;
 mod script;
@@ -51,7 +52,10 @@ fn main() -> Result<()> {
     // Set LANG="" — matches shc.c:1357
     std::env::set_var("LANG", "");
 
-    let args = cli::Cli::parse();
+    let mut args = cli::Cli::parse();
+    if let Some(mode) = args.mode.take() {
+        std::process::exit(data::run(mode)?);
+    }
 
     // Handle -C (license)
     if args.show_license {

@@ -4,11 +4,12 @@
 
 A Rust reimplementation of [SHC (Shell Script Compiler)](https://github.com/neurobin/shc). Takes a shell script, encrypts it, and compiles it into a self-contained binary that decrypts and executes the script at runtime.
 
-**Security limitation:** without password protection, the key is included in the generated artifact. Both modes provide obfuscation, not cryptographic secrecy from someone who possesses the binary.
+**Legacy security limitation:** without password protection, the key is included in the generated artifact. The historical compiler modes provide obfuscation, not cryptographic secrecy from someone who possesses the binary. The independent data mode has a different key-management model.
 
-Two compilation modes are available:
-- **Classic** (default): generates C code + compiles with `cc` — compatible with the original SHC
-- **Native** (`-n`): produces a standalone Rust binary — **no C compiler required**, with enhanced security features
+The historical compilation interfaces remain unchanged, and a separate modern mode is available:
+- **Classic** (default): historical SHC-compatible C compilation
+- **Native** (`-n`): historical standalone runner — **no C compiler required**
+- **Data** (`rshc data`): transparent archives and data-only post-quantum operations delegated to `pqbox`; never executes file contents
 
 ## Install
 
@@ -62,6 +63,35 @@ Without those settings, releases are **unsigned**. The same signing and
 verification script can be used offline with externally managed keys.
 
 ## Usage
+
+### Modern mode: transparent data and pqbox
+
+The new `data` subcommand is independent of the legacy executable compiler.
+It uses the standard TAR library for readable archives and the official
+`pqbox` command for all cryptography. It does not embed encryption keys in
+executables, generate a runner, or execute decrypted files.
+
+```bash
+# Create a readable archive, with ordinary (non-executable) file entries.
+rshc data pack -o documents.tar report.txt appendix.txt
+
+# Install the maintained cryptographic CLI (tested with version 1.3.0).
+cargo install pqbox-cli --version '=1.3.0' --locked
+rshc data --help
+```
+
+The commands `keygen`, `seal`, `open`, `sign`, `verify`, `hash`, `info` and
+`selftest` forward their arguments and exit status directly to `pqbox`.
+Use `rshc data <operation> --help` for the authoritative options. By default,
+the cryptographic CLI selects its post-quantum `pqbox-max` suite for public-key
+operations. `PQBOX_BIN` can select an explicitly installed CLI executable.
+Keep private keys outside distributed files and verify public keys independently.
+
+`pack` requires no cryptographic CLI, refuses to overwrite an existing output,
+accepts regular files only, and stores unique basenames. Decryption produces
+ordinary data and is not connected to either legacy executable mode.
+
+### Legacy compilation
 
 ```bash
 rshc -f script.sh                    # compile script.sh -> script.sh.x (classic, needs cc)
@@ -142,9 +172,9 @@ rshc -n -f script.sh -o compiled_script
 | Optional | ChaCha20-Poly1305 (`--chacha`) | AEAD, faster on ARM/CPUs without AES-NI |
 | Integrity | Randomized per-build test strings | Legacy consistency checks, not cryptographic authentication |
 
-The Rust AES-256-GCM, Argon2id, SHA-256 and constant-time comparison helpers use [`pqbox`](https://github.com/maxgfr/pqbox). RC4 and the original ChaCha20-Poly1305 mode are still separate implementations. The dependency migration described in [issue #3](https://github.com/maxgfr/rshc/issues/3) is therefore partial.
+The legacy Rust AES-256-GCM, Argon2id, SHA-256 and constant-time comparison helpers use [`pqbox`](https://github.com/maxgfr/pqbox). RC4 and the original ChaCha20-Poly1305 mode are retained solely for historical compatibility. In contrast, the new independent `data` mode delegates all cryptographic operations to pqbox, without a custom cipher or executable format.
 
-**Post-quantum status:** rshc uses only the existing symmetric cryptographic and password primitives of `pqbox`. It does not enable the toolkit's post-quantum public-key suites and does not claim post-quantum confidentiality of its executables. A key distributed with a binary cannot provide confidentiality against the recipient, regardless of the algorithm.
+**Post-quantum status:** the legacy compiler uses only the existing symmetric cryptographic and password primitives of `pqbox` and does not claim post-quantum confidentiality of its executables. The independent `data` mode delegates public-key cryptography to the official pqbox CLI. A key distributed with a binary cannot provide confidentiality against the recipient, regardless of the algorithm.
 
 #### Anti-debug & anti-tamper
 

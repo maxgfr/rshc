@@ -2,10 +2,12 @@
 
 ## Project overview
 
-rshc is a Rust reimplementation of [SHC (Shell Script Compiler)](https://github.com/neurobin/shc). It compiles shell scripts into encrypted binaries via two modes:
+rshc is a Rust reimplementation of [SHC (Shell Script Compiler)](https://github.com/neurobin/shc). It has two historical compilation modes and a separate data-only wrapper:
 
 1. **Classic mode** (default): generates a C source file with an embedded RC4 decryption runtime, then compiles it with `cc`. Compatible with the original SHC.
 2. **Native mode** (`-n`/`--native`): produces a standalone Rust binary with no C compiler dependency. The pre-compiled `rshc-runner` stub is copied and the encrypted payload is appended. Includes enhanced security features.
+
+3. **Independent data mode** (`rshc data`): creates standard readable TAR archives and delegates data-only cryptography to the official `pqbox` CLI. This mode never executes file contents and is intentionally separate from the two historical compiler modes.
 
 Security hardening features in native mode inspired by [chenyukang/rshc](https://github.com/chenyukang/rshc).
 
@@ -33,6 +35,7 @@ src/
   lib.rs        — Library crate: exports rc4, payload, aes, chacha, security (shared between rshc and rshc-runner)
   main.rs       — Entry point, orchestrates the pipeline (classic or native)
   cli.rs        — CLI arg parsing (clap derive), expiry date parsing
+  data.rs       — Independent TAR packaging and pqbox CLI delegation (no interpreter/runner execution)
   script.rs     — Script reading, shebang parsing, #!/usr/bin/env resolution
   shell_db.rs   — Static table of 14 known shells (bash, zsh, perl, fish, rc, etc.)
   rc4.rs        — Byte-compatible RC4 cipher (matches SHC's "Alleged RC4")
@@ -146,5 +149,6 @@ Managed by semantic-release. The `.version-hook.sh` script updates the version i
 ## CI/CD
 
 - **ci.yml**: build, unit tests, integration tests (Linux), clippy, fmt, macOS smoke test
+- **ci.yml** also runs pqbox known-answer self-tests, detached release authentication, and independent data-mode integration tests
 - **release.yml**: matrix build (linux-x64, macos-x64, macos-arm64), semantic-release, upload binaries
 - Homebrew formula auto-updated daily in `maxgfr/homebrew-tap` via `update-rshc.yml`

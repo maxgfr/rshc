@@ -6,11 +6,14 @@ use jiff::{civil::DateTime, tz::TimeZone};
 #[command(
     name = "rshc",
     version,
-    about = "Generic Shell Script Compiler",
+    subcommand_negates_reqs = true,
+    args_conflicts_with_subcommands = true,
+    about = "Legacy shell script compiler and transparent data wrapper",
     long_about = "rshc compiles shell scripts into encrypted binaries.\n\n\
         The compiled binary decrypts and executes the original script at runtime. \
         Without password protection this is obfuscation, not source confidentiality. \
-        Built-in interpreter settings include bash, zsh, dash, ksh, fish, csh, tcsh, perl and rc.",
+        Built-in interpreter settings include bash, zsh, dash, ksh, fish, csh, tcsh, perl and rc.\n\n\
+        The independent data mode packages ordinary files and delegates cryptography to pqbox; it never executes file contents.",
     after_help = "\x1b[1mExamples:\x1b[0m\n  \
         rshc -f script.sh                    Compile script.sh → script.sh.x\n  \
         rshc -f script.sh -o binary          Compile with custom output name\n  \
@@ -21,9 +24,13 @@ use jiff::{civil::DateTime, tz::TimeZone};
         rshc -f script.sh -n --aes           Native mode with AES-256-GCM\n  \
         rshc -f script.sh -n -p              Native mode with password protection\n  \
         rshc -f script.sh -n --compress      Native mode with compression\n  \
-        rshc -f script.sh -t x86_64-unknown-linux-musl   Cross-compile for musl"
+        rshc -f script.sh -t x86_64-unknown-linux-musl   Cross-compile for musl\n  \
+        rshc data --help                     Transparent file packaging and pqbox data operations"
 )]
 pub struct Cli {
+    #[command(subcommand)]
+    pub mode: Option<crate::data::Mode>,
+
     // -- Input / Output --
     /// Shell script file to compile
     #[arg(short = 'f', long = "file", help_heading = "Input/Output",
