@@ -26,7 +26,7 @@ flate2 = "1"
 tempfile = "3"
 # Crypto dependencies pinned to exact versions for supply chain security.
 pqbox = { version = "=1.2.1", default-features = false, features = ["password"] }
-chacha20poly1305 = "=0.10.1"
+chacha20poly1305 = "=0.11.0"
 zeroize = { version = "=1.9.2", features = ["zeroize_derive"] }
 # Compile-time string encryption (strings never appear in plaintext in the binary)
 obfstr = "0.4"
