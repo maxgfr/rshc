@@ -22,7 +22,7 @@ compiler/runner's behavior.
 
 ### Casual reverse engineering
 - Integrity test strings are randomized per build (legacy consistency checks, not cryptographic authentication)
-- Error messages in the runner are XOR-obfuscated (not visible via `strings`)
+- Error-message obfuscation uses the existing `obfstr` library; it is not cryptographic confidentiality. Unused custom XOR helpers have been removed.
 - AES-256-GCM provides authenticated encryption with tamper detection
 
 ### Debugging / tracing

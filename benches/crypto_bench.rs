@@ -56,9 +56,9 @@ fn bench_argon2id(c: &mut Criterion) {
 
     let salt = [0x11u8; 32];
 
-    group.bench_function("hash_password", |b| {
+    group.bench_function("derive_key", |b| {
         b.iter(|| {
-            rshc::security::hash_password(black_box(b"my_secure_password"), black_box(&salt))
+            rshc::security::derive_key_argon2(black_box(b"my_secure_password"), black_box(&salt))
         });
     });
 

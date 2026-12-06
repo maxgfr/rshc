@@ -3,16 +3,6 @@
 
 use zeroize::Zeroize;
 
-/// XOR-encode/decode a byte slice with a key. Used to obfuscate strings in the binary.
-pub fn xor_encode(data: &[u8], key: u8) -> Vec<u8> {
-    data.iter().map(|b| b ^ key).collect()
-}
-
-/// XOR-decode a byte slice (same operation as encode since XOR is symmetric).
-pub fn xor_decode(data: &[u8], key: u8) -> Vec<u8> {
-    xor_encode(data, key)
-}
-
 /// Securely zero a byte buffer using volatile writes.
 pub fn secure_zero(buf: &mut [u8]) {
     buf.zeroize();
@@ -184,12 +174,6 @@ pub fn derive_key_argon2(password: &[u8], salt: &[u8; 32]) -> [u8; 32] {
     let mut key = [0u8; 32];
     key.copy_from_slice(derived.as_bytes());
     key
-}
-
-/// Hash a password with a salt using Argon2id (memory-hard, GPU-resistant).
-/// Output is 32 bytes suitable for storage or key derivation.
-pub fn hash_password(password: &[u8], salt: &[u8; 32]) -> [u8; 32] {
-    derive_key_argon2(password, salt)
 }
 
 /// Derive the password-verification hash from the AEAD key with domain
@@ -1022,29 +1006,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_xor_encode_decode_roundtrip() {
-        let data = b"Hello, World!";
-        let key = 0x42;
-        let encoded = xor_encode(data, key);
-        assert_ne!(&encoded[..], &data[..]);
-        let decoded = xor_decode(&encoded, key);
-        assert_eq!(&decoded[..], &data[..]);
-    }
-
-    #[test]
-    fn test_xor_encode_empty() {
-        let encoded = xor_encode(b"", 0x42);
-        assert!(encoded.is_empty());
-    }
-
-    #[test]
-    fn test_xor_encode_zero_key() {
-        let data = b"test";
-        let encoded = xor_encode(data, 0x00);
-        assert_eq!(&encoded[..], &data[..]);
-    }
-
-    #[test]
     fn test_secure_zero() {
         let mut buf = vec![0x42u8; 256];
         secure_zero(&mut buf);
@@ -1084,10 +1045,10 @@ mod tests {
     }
 
     #[test]
-    fn test_hash_password_argon2_deterministic() {
+    fn test_argon2_key_deterministic() {
         let salt = [0x11u8; 32];
-        let hash1 = hash_password(b"password", &salt);
-        let hash2 = hash_password(b"password", &salt);
+        let hash1 = derive_key_argon2(b"password", &salt);
+        let hash2 = derive_key_argon2(b"password", &salt);
         assert_eq!(hash1, hash2);
     }
 
@@ -1117,27 +1078,27 @@ mod tests {
     }
 
     #[test]
-    fn test_hash_password_argon2_different_salts() {
+    fn test_argon2_key_different_salts() {
         let salt1 = [0x11u8; 32];
         let salt2 = [0x22u8; 32];
-        let hash1 = hash_password(b"password", &salt1);
-        let hash2 = hash_password(b"password", &salt2);
+        let hash1 = derive_key_argon2(b"password", &salt1);
+        let hash2 = derive_key_argon2(b"password", &salt2);
         assert_ne!(hash1, hash2);
     }
 
     #[test]
-    fn test_hash_password_argon2_different_passwords() {
+    fn test_argon2_key_different_passwords() {
         let salt = [0x11u8; 32];
-        let hash1 = hash_password(b"password1", &salt);
-        let hash2 = hash_password(b"password2", &salt);
+        let hash1 = derive_key_argon2(b"password1", &salt);
+        let hash2 = derive_key_argon2(b"password2", &salt);
         assert_ne!(hash1, hash2);
     }
 
     #[test]
-    fn test_hash_password_argon2_not_trivial() {
+    fn test_argon2_key_not_trivial() {
         // Argon2 output should not be a simple SHA-256 hash
         let salt = [0x11u8; 32];
-        let argon2_hash = hash_password(b"test", &salt);
+        let argon2_hash = derive_key_argon2(b"test", &salt);
         let sha_hash = sha256(b"test");
         assert_ne!(argon2_hash, sha_hash);
     }
@@ -1183,15 +1144,6 @@ mod tests {
         let result = disable_core_dump();
         // Should succeed in normal test environment
         assert!(result);
-    }
-
-    #[test]
-    fn test_xor_all_bytes() {
-        let data: Vec<u8> = (0..=255).collect();
-        let key = 0xAB;
-        let encoded = xor_encode(&data, key);
-        let decoded = xor_decode(&encoded, key);
-        assert_eq!(decoded, data);
     }
 
     #[test]

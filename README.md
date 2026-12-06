@@ -273,7 +273,7 @@ Test coverage includes:
 - RC4 encryption/decryption roundtrips
 - AES-256-GCM encryption/decryption, key derivation, tamper detection (10 tests)
 - Payload serialization V1/V2 formats, bounds checking, trailer pattern (13 tests)
-- Security: Argon2id password hashing, SHA-256, XOR obfuscation, memory zeroing, symlink detection, anti-debug timer, constant-time eq, SIGTRAP, Frida, RDTSC, ProtectedBuffer, VM detection (27 tests)
+- Security: Argon2id key derivation, SHA-256, memory zeroing, symlink detection, constant-time comparisons and other runtime checks
 - CLI flag parsing, conflicts, and date validation
 - Full end-to-end pipeline: compilation + execution for native mode with all feature combinations
 
