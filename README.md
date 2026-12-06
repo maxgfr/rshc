@@ -37,6 +37,30 @@ cargo build --release --locked
 
 Download from [GitHub Releases](https://github.com/maxgfr/rshc/releases) — available for Linux x64, macOS x64, and macOS ARM64.
 
+### Optional post-quantum release authentication
+
+Releases can include a detached, signed manifest (`rshc-release.manifest` and
+`rshc-release.manifest.sig`) using pqbox's `pqbox-max` composite signature
+(ML-DSA-87 and ECDSA P-384). This authenticates the release version and all six
+distribution files; it is independent of script encryption and execution.
+
+To verify a signed release, obtain the signing public key through a trusted
+channel independent of the downloaded artifacts, download all six binaries
+and both manifest files into one directory, and use the verifier:
+
+```bash
+cargo install pqbox-cli --version '=1.3.0' --locked
+bash scripts/release-auth.sh verify vX.Y.Z /path/to/trusted-key.pub /path/to/release-files
+```
+
+The verifier does not execute any downloaded file. An absent or invalid
+signature is a verification failure. Actual release signing is enabled only
+when the maintainer configures both the `PQBOX_RELEASE_SIGNING_KEY` Actions
+secret (pqbox secret-key file contents) and `PQBOX_RELEASE_PUBLIC_KEY` Actions
+variable (matching public-key file contents). Never commit the private key.
+Without those settings, releases are **unsigned**. The same signing and
+verification script can be used offline with externally managed keys.
+
 ## Usage
 
 ```bash

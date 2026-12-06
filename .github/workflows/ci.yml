@@ -70,6 +70,18 @@ jobs:
       - name: Audit dependencies
         run: cargo audit
 
+  release-auth:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install pqbox CLI
+        run: cargo install pqbox-cli --version '=1.3.0' --locked
+      - name: Validate pqbox cryptographic known answers
+        run: pqbox selftest
+      - name: Test detached post-quantum release authentication
+        run: bash tests/shell/release-auth.sh
+
   macos:
     runs-on: macos-latest
     steps:

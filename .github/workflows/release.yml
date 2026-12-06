@@ -128,6 +128,33 @@ jobs:
           cp artifacts/rshc-macos-arm64/rshc-runner-macos-arm64 binaries/
           chmod +x binaries/*
 
+      - name: Install pqbox CLI for release authentication
+        if: vars.PQBOX_RELEASE_PUBLIC_KEY != ''
+        run: cargo install pqbox-cli --version '=1.3.0' --locked
+
+      - name: Sign and verify release manifest when configured
+        env:
+          SIGNING_KEY: ${{ secrets.PQBOX_RELEASE_SIGNING_KEY }}
+          PUBLIC_KEY: ${{ vars.PQBOX_RELEASE_PUBLIC_KEY }}
+          RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          if [ -z "$SIGNING_KEY" ] && [ -z "$PUBLIC_KEY" ]; then
+            echo "::notice::No release authentication key configured; release assets will be unsigned."
+            exit 0
+          fi
+          if [ -z "$SIGNING_KEY" ] || [ -z "$PUBLIC_KEY" ]; then
+            echo "Both the signing secret and trusted public key must be configured" >&2
+            exit 1
+          fi
+          umask 077
+          keydir=$(mktemp -d)
+          trap 'rm -r -- "$keydir"' EXIT
+          printf '%s\n' "$SIGNING_KEY" > "$keydir/key.sec"
+          printf '%s\n' "$PUBLIC_KEY" > "$keydir/key.pub"
+          unset SIGNING_KEY PUBLIC_KEY
+          bash scripts/release-auth.sh sign "v$RELEASE_VERSION" "$keydir/key.sec" binaries
+          bash scripts/release-auth.sh verify "v$RELEASE_VERSION" "$keydir/key.pub" binaries
+
       - name: Release
         id: semantic
         uses: cycjimmy/semantic-release-action@v8
@@ -149,7 +176,13 @@ jobs:
             exit 1
           fi
           TAG="v$PUBLISHED_VERSION"
-          gh release upload "$TAG" binaries/rshc-linux-x64 binaries/rshc-runner-linux-x64 binaries/rshc-macos-x64 binaries/rshc-runner-macos-x64 binaries/rshc-macos-arm64 binaries/rshc-runner-macos-arm64 --clobber
+          assets=(binaries/rshc-linux-x64 binaries/rshc-runner-linux-x64 binaries/rshc-macos-x64 binaries/rshc-runner-macos-x64 binaries/rshc-macos-arm64 binaries/rshc-runner-macos-arm64)
+          if [ -f binaries/rshc-release.manifest ] || [ -f binaries/rshc-release.manifest.sig ]; then
+            test -f binaries/rshc-release.manifest
+            test -f binaries/rshc-release.manifest.sig
+            assets+=(binaries/rshc-release.manifest binaries/rshc-release.manifest.sig)
+          fi
+          gh release upload "$TAG" "${assets[@]}" --clobber
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PLANNED_VERSION: ${{ needs.plan.outputs.version }}

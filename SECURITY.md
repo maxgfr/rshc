@@ -6,6 +6,13 @@ rshc is an obfuscation tool, not DRM or an authenticated software distribution m
 
 rshc uses the symmetric and password primitives of `pqbox`, not its post-quantum public-key suites. The presence of this dependency does not by itself make an executable post-quantum secure. Post-quantum key establishment, such as ML-KEM ([NIST FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)), serves a different purpose from encrypting data with a symmetric key, and cannot make a key embedded in a distributed executable secret.
 
+Release authentication is separate: the optional detached manifest uses
+pqbox's ML-DSA-87 + ECDSA P-384 signature suite. It covers the expected release
+version and the SHA-256 digest of every distribution artifact. A verifier
+must use an independently trusted public key, and it must not trust an
+unsigned release. This feature does not encrypt artifacts or change the
+compiler/runner's behavior.
+
 ## What rshc protects against
 
 ### Source code extraction (static analysis)
