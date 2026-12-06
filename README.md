@@ -120,6 +120,8 @@ rshc -n -f script.sh -o compiled_script
 
 The Rust AES-256-GCM, Argon2id, SHA-256 and constant-time comparison helpers use [`pqbox`](https://github.com/maxgfr/pqbox). RC4 and the original ChaCha20-Poly1305 mode are still separate implementations. The dependency migration described in [issue #3](https://github.com/maxgfr/rshc/issues/3) is therefore partial.
 
+**Post-quantum status:** rshc uses only the existing symmetric cryptographic and password primitives of `pqbox`. It does not enable the toolkit's post-quantum public-key suites and does not claim post-quantum confidentiality of its executables. A key distributed with a binary cannot provide confidentiality against the recipient, regardless of the algorithm.
+
 #### Anti-debug & anti-tamper
 
 - **ptrace detection**: `PTRACE_TRACEME` (Linux), `PT_DENY_ATTACH` (macOS)

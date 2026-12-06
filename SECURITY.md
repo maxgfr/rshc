@@ -2,6 +2,10 @@
 
 rshc is an obfuscation tool, not DRM or an authenticated software distribution mechanism. Except in password mode, the decryption key is part of the executable and the script is not cryptographically secret from someone who holds that executable. Password mode derives the key using Argon2id and protects the stored script subject to password strength, but does not protect it from inspection during execution.
 
+### Post-quantum cryptography
+
+rshc uses the symmetric and password primitives of `pqbox`, not its post-quantum public-key suites. The presence of this dependency does not by itself make an executable post-quantum secure. Post-quantum key establishment, such as ML-KEM ([NIST FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)), serves a different purpose from encrypting data with a symmetric key, and cannot make a key embedded in a distributed executable secret.
+
 ## What rshc protects against
 
 ### Source code extraction (static analysis)
