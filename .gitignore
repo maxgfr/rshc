@@ -1,4 +1,5 @@
 /target
-Cargo.lock
+/fuzz/target
+/fuzz/Cargo.lock
 *.x
 *.x.c

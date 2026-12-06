@@ -64,8 +64,8 @@ pub struct PasswordMaterial {
 /// domain-separated verification hash. The derived key becomes the AEAD key, so
 /// a wrong password yields a wrong key and AEAD decryption fails at the auth tag.
 pub fn derive_password_material() -> Result<PasswordMaterial> {
-    let pass = security::read_password("Enter password: ")?;
-    let pass_confirm = security::read_password("Confirm password: ")?;
+    let pass = zeroize::Zeroizing::new(security::read_password("Enter password: ")?);
+    let pass_confirm = zeroize::Zeroizing::new(security::read_password("Confirm password: ")?);
     if pass != pass_confirm {
         bail!("rshc: passwords do not match");
     }
@@ -73,7 +73,7 @@ pub fn derive_password_material() -> Result<PasswordMaterial> {
         bail!("rshc: password cannot be empty");
     }
     let mut salt = [0u8; 32];
-    rand::Rng::fill(&mut rand::rngs::OsRng, &mut salt);
+    rand::TryRng::try_fill_bytes(&mut rand::rngs::SysRng, &mut salt)?;
     let key = security::derive_key_argon2(pass.as_bytes(), &salt);
     let verify_hash = security::password_verify_hash(&key);
     Ok(PasswordMaterial {
@@ -125,7 +125,7 @@ pub fn preprocess_text(
     if native_opts.aes {
         match aead_key_override {
             Some(k) => aes_key = *k,
-            None => rand::Rng::fill(&mut rand::rngs::OsRng, &mut aes_key),
+            None => rand::TryRng::try_fill_bytes(&mut rand::rngs::SysRng, &mut aes_key)?,
         }
         let (ciphertext, nonce) =
             rshc::aes::aes_encrypt(&processed, &aes_key).map_err(|e| anyhow::anyhow!("{}", e))?;
@@ -134,7 +134,7 @@ pub fn preprocess_text(
     } else if native_opts.chacha {
         match aead_key_override {
             Some(k) => aes_key = *k,
-            None => rand::Rng::fill(&mut rand::rngs::OsRng, &mut aes_key),
+            None => rand::TryRng::try_fill_bytes(&mut rand::rngs::SysRng, &mut aes_key)?,
         }
         let (ciphertext, nonce) = rshc::chacha::chacha_encrypt(&processed, &aes_key)
             .map_err(|e| anyhow::anyhow!("{}", e))?;

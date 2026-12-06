@@ -23,13 +23,13 @@ brew install maxgfr/tap/rshc
 Rust 1.90 or newer is required.
 
 ```bash
-cargo install --path .
+cargo install --path . --locked
 ```
 
 Or build manually:
 
 ```bash
-cargo build --release
+cargo build --release --locked
 # binaries at target/release/rshc and target/release/rshc-runner
 ```
 
@@ -91,7 +91,7 @@ rshc -f script.sh -n -U --aes --compress --anti-vm  # maximum security
 | `--compress` | Compress script before encryption (native only) |
 | `--stdin-mode` | Pass script via stdin (native only) |
 | `--max-runs <N>` | Maximum number of executions (native only) |
-| `--no-network` | Drop network access before execution (Linux, native only) |
+| `--no-network` | Drop network access before execution (Linux, native only; unsupported platforms are rejected) |
 | `--bind-host` | Bind binary to this machine's identity (native only) |
 | `--anti-vm` | Refuse execution inside virtual machines (native only) |
 | `-C` | Display license |

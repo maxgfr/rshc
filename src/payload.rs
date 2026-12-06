@@ -63,6 +63,17 @@ impl Payload {
     ///          + aes_nonce(12) + max_runs(4 LE) + integrity_hash(32)
     ///          + array_sizes(15 * 4 LE) + array_data + payload_size(8 LE)
     pub fn serialize<W: Write>(&self, w: &mut W) -> io::Result<()> {
+        // The writer must enforce the same size limit as the reader.
+        if self
+            .arrays
+            .iter()
+            .any(|arr| arr.len() > MAX_ARRAY_SIZE as usize)
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "array size exceeds maximum",
+            ));
+        }
         let mut buf = Vec::new();
 
         buf.extend_from_slice(MAGIC);
@@ -201,9 +212,24 @@ impl Payload {
                 "payload size exceeds file size",
             ));
         }
+        if payload_size < 8 {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "invalid payload size",
+            ));
+        }
 
         r.seek(SeekFrom::End(-(payload_size as i64)))?;
-        Self::deserialize(r)
+        // Deserialize exactly the body; the trailer is not array data.
+        let mut body = r.take(payload_size - 8);
+        let payload = Self::deserialize(&mut body)?;
+        if body.limit() != 0 {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "payload size does not match its contents",
+            ));
+        }
+        Ok(payload)
     }
 }
 
@@ -331,6 +357,18 @@ mod tests {
         let restored = Payload::deserialize(&mut cursor).unwrap();
         assert_eq!(restored.arrays[IDX_TEXT].len(), 65536);
         assert_eq!(restored.arrays[IDX_PSWD].len(), 256);
+    }
+
+    #[test]
+    fn test_writer_rejects_oversized_array() {
+        let mut p = Payload::default();
+        p.arrays[IDX_TEXT] = vec![0; MAX_ARRAY_SIZE as usize + 1];
+        let mut buf = Vec::new();
+        assert_eq!(
+            p.serialize(&mut buf).unwrap_err().kind(),
+            io::ErrorKind::InvalidInput
+        );
+        assert!(buf.is_empty());
     }
 
     #[test]

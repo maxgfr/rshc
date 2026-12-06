@@ -160,8 +160,7 @@ fn main() {
 
     // Drop network access if requested (Linux network namespace isolation)
     if payload.ext_flags & FLAG_EXT_NO_NETWORK != 0 && !security::drop_network() {
-        // Fatal on Linux (where unshare should work), non-fatal on other platforms
-        #[cfg(target_os = "linux")]
+        // The requested isolation must never silently degrade to normal execution.
         die(&me, obfstr::obfstr!("cannot drop network access"));
     }
 

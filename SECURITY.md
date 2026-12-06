@@ -58,7 +58,7 @@ A sufficiently motivated attacker with full access to the binary **can** recover
 
 ### Known limitations
 - `--bind-host` and `-p` (password) cannot be used together (enforced by clap). This is because both features use the same payload field. Use `--bind-host` OR `-p`, not both.
-- `--no-network` requires Linux with `unshare(CLONE_NEWNET)` capability. Fails in some containers or restricted environments.
+- `--no-network` requires Linux with network namespace capability. Compilation with this option is rejected on other operating systems; runtime execution fails if isolation cannot be applied.
 - `-U` (untraceable) may cause false positives in CI environments that set `ASAN_OPTIONS`, `LSAN_OPTIONS`, or similar sanitizer variables — these are treated as injection attempts.
 - seccomp-BPF filtering is NOT implemented. The runner sets `PR_SET_NO_NEW_PRIVS` (prevents setuid escalation) but does not install a syscall filter. The C runtime's `-H` flag provides full seccomp-BPF in classic mode.
 - `mlock()` may fail silently if the process has insufficient `RLIMIT_MEMLOCK`. Sensitive data may still be swapped to disk in constrained environments.

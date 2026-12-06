@@ -1,18 +1,17 @@
 use chacha20poly1305::aead::{Aead, KeyInit};
-use chacha20poly1305::{ChaCha20Poly1305, Key, Nonce};
+use chacha20poly1305::ChaCha20Poly1305;
 
 /// Encrypt data with ChaCha20-Poly1305 (AEAD).
 /// Returns (ciphertext_with_tag, nonce).
 pub fn chacha_encrypt(data: &[u8], key: &[u8; 32]) -> Result<(Vec<u8>, [u8; 12]), String> {
-    let key = Key::from_slice(key);
-    let cipher = ChaCha20Poly1305::new(key);
+    let cipher = ChaCha20Poly1305::new(key.into());
 
     let mut nonce_bytes = [0u8; 12];
-    rand::Rng::fill(&mut rand::rngs::OsRng, &mut nonce_bytes);
-    let nonce = Nonce::from_slice(&nonce_bytes);
+    rand::TryRng::try_fill_bytes(&mut rand::rngs::SysRng, &mut nonce_bytes)
+        .map_err(|e| format!("cannot generate ChaCha20 nonce: {e}"))?;
 
     let ciphertext = cipher
-        .encrypt(nonce, data)
+        .encrypt(&nonce_bytes.into(), data)
         .map_err(|e| format!("ChaCha20-Poly1305 encryption failed: {}", e))?;
 
     Ok((ciphertext, nonce_bytes))
@@ -24,12 +23,10 @@ pub fn chacha_decrypt(
     key: &[u8; 32],
     nonce_bytes: &[u8; 12],
 ) -> Result<Vec<u8>, String> {
-    let key = Key::from_slice(key);
-    let cipher = ChaCha20Poly1305::new(key);
-    let nonce = Nonce::from_slice(nonce_bytes);
+    let cipher = ChaCha20Poly1305::new(key.into());
 
     cipher
-        .decrypt(nonce, ciphertext)
+        .decrypt(nonce_bytes.into(), ciphertext)
         .map_err(|e| format!("ChaCha20-Poly1305 decryption failed: {}", e))
 }
 

@@ -532,35 +532,184 @@ fn test_native_byte_faithful() {
 
 #[test]
 fn test_classic_compile_basic() {
-    let script = create_script("#!/bin/sh\necho classic\n");
     let outdir = tempfile::tempdir().unwrap();
+    let script = outdir.path().join("classic.sh");
+    std::fs::write(&script, "#!/bin/sh\necho classic\n").unwrap();
     let outfile = outdir.path().join("test_classic");
 
-    let result = Command::cargo_bin("rshc")
+    Command::cargo_bin("rshc")
         .unwrap()
         .args([
             "-f",
-            script.path().to_str().unwrap(),
+            script.to_str().unwrap(),
             "-r",
             "-o",
             outfile.to_str().unwrap(),
         ])
-        .assert();
+        .assert()
+        .success();
 
-    // Classic mode requires `cc` to be installed; if it's not, just check rshc ran correctly
-    // by verifying the .c file was generated
-    let c_file = format!("{}.x.c", script.path().display());
-    if std::path::Path::new(&c_file).exists() {
-        // Cleanup generated C file
-        let _ = std::fs::remove_file(&c_file);
-        // If cc was available, the binary should exist and run
-        if outfile.exists() {
-            assert_runs_with(&outfile, &[], "classic");
+    assert!(outdir.path().join("classic.sh.x.c").is_file());
+    assert_runs_with(&outfile, &[], "classic");
+}
+
+#[test]
+fn test_default_output_and_recompile_both_modes() {
+    for native in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let script = dir.path().join("script with spaces.sh");
+        let output = dir.path().join("script with spaces.sh.x");
+        for marker in ["first", "second"] {
+            std::fs::write(&script, format!("#!/bin/sh\necho {marker}\n")).unwrap();
+            let mut cmd = Command::cargo_bin("rshc").unwrap();
+            cmd.args(["-f", script.to_str().unwrap(), "-r"]);
+            if native {
+                cmd.arg("-n");
+            }
+            cmd.assert().success();
+            assert_runs_with(&output, &[], marker);
         }
-    } else {
-        // If no C file was generated, there was an error earlier
-        result.failure();
     }
+}
+
+#[test]
+fn test_arguments_and_exit_status_both_modes() {
+    for native in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let script = dir.path().join("args.sh");
+        let output = dir.path().join("args");
+        std::fs::write(&script, "#!/bin/sh\nprintf '%s\\n' \"$1\" \"$2\"\nexit 7\n").unwrap();
+        let mut cmd = Command::cargo_bin("rshc").unwrap();
+        cmd.args([
+            "-f",
+            script.to_str().unwrap(),
+            "-r",
+            "-o",
+            output.to_str().unwrap(),
+        ]);
+        if native {
+            cmd.arg("-n");
+        }
+        cmd.assert().success();
+        let result = run_bin(&output, &["arg with spaces", ""]);
+        assert_eq!(result.status.code(), Some(7));
+        assert_eq!(result.stdout, b"arg with spaces\n\n");
+    }
+}
+
+#[test]
+fn test_custom_expiration_message_both_modes() {
+    for native in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let script = dir.path().join("expiry.sh");
+        let output = dir.path().join("expiry");
+        std::fs::write(&script, "#!/bin/sh\necho should_not_run\n").unwrap();
+        let mut cmd = Command::cargo_bin("rshc").unwrap();
+        cmd.args([
+            "-f",
+            script.to_str().unwrap(),
+            "-r",
+            "-e",
+            "01/01/2000",
+            "-m",
+            "Please renew this license",
+            "-o",
+            output.to_str().unwrap(),
+        ]);
+        if native {
+            cmd.arg("-n");
+        }
+        cmd.assert().success();
+        let result = run_bin(&output, &[]);
+        assert!(!result.status.success());
+        assert!(String::from_utf8_lossy(&result.stderr).contains("Please renew this license"));
+        assert!(result.stdout.is_empty());
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn test_available_interpreters_both_modes() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let cases = [
+        ("perl", "print \"interpreter_ok\\n\";\n"),
+        ("fish", "echo interpreter_ok\n"),
+        ("tcsh", "echo interpreter_ok\n"),
+        ("rc", "echo interpreter_ok\n"),
+    ];
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    for (name, body) in cases {
+        let Some(interpreter) = std::env::split_paths(&path)
+            .map(|dir| dir.join(name))
+            .find(|p| {
+                p.metadata()
+                    .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+            })
+        else {
+            eprintln!("Skipping {name}: interpreter is not installed");
+            continue;
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let script = dir.path().join("example");
+        std::fs::write(&script, format!("#!{}\n{body}", interpreter.display())).unwrap();
+        for native in [false, true] {
+            let output = dir.path().join(if native { "native" } else { "classic" });
+            let mut cmd = Command::cargo_bin("rshc").unwrap();
+            cmd.args([
+                "-f",
+                script.to_str().unwrap(),
+                "-r",
+                "-o",
+                output.to_str().unwrap(),
+            ]);
+            if native {
+                cmd.arg("-n");
+            }
+            cmd.assert().success();
+            assert_runs_with(&output, &[], "interpreter_ok");
+        }
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn test_rejects_non_executable_interpreter() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let interpreter = dir.path().join("sh");
+    std::fs::write(&interpreter, b"not executable").unwrap();
+    std::fs::set_permissions(&interpreter, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let script = create_script(&format!("#!{}\necho hello\n", interpreter.display()));
+    Command::cargo_bin("rshc")
+        .unwrap()
+        .args(["-f", script.path().to_str().unwrap()])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("not executable"));
+}
+
+#[cfg(not(target_os = "linux"))]
+#[test]
+fn test_no_network_rejected_on_unsupported_platform() {
+    let dir = tempfile::tempdir().unwrap();
+    let script = dir.path().join("script.sh");
+    let output = dir.path().join("binary");
+    std::fs::write(&script, "#!/bin/sh\necho hello\n").unwrap();
+    Command::cargo_bin("rshc")
+        .unwrap()
+        .args([
+            "-n",
+            "--no-network",
+            "-f",
+            script.to_str().unwrap(),
+            "-o",
+            output.to_str().unwrap(),
+        ])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("only supported on Linux"));
+    assert!(!output.exists());
 }
 
 // ============================================================
@@ -962,7 +1111,8 @@ fn test_anti_vm_requires_native() {
 #[test]
 #[cfg(target_os = "linux")]
 fn test_native_compile_no_network() {
-    let script = create_script("#!/bin/sh\necho no_net\n");
+    let parent_netns = std::fs::read_link("/proc/self/ns/net").unwrap();
+    let script = create_script("#!/bin/sh\nreadlink /proc/self/ns/net\n");
     let outdir = tempfile::tempdir().unwrap();
     let outfile = outdir.path().join("test_no_net");
 
@@ -983,17 +1133,14 @@ fn test_native_compile_no_network() {
     assert!(outfile.exists());
 
     // unshare(CLONE_NEWNET) needs privileges. On a host that grants them the
-    // script runs; in an unprivileged sandbox the runner refuses fast. Both
-    // exercise the path — but fail loudly on any other kind of failure.
+    // script runs in a different network namespace; when unavailable, the
+    // runner must refuse rather than silently executing without isolation.
     let out = run_bin(&outfile, &[]);
     let stdout = String::from_utf8_lossy(&out.stdout);
     let stderr = String::from_utf8_lossy(&out.stderr);
     if out.status.success() {
-        assert!(
-            stdout.contains("no_net"),
-            "expected 'no_net' in output, got: {}",
-            stdout
-        );
+        assert!(stdout.trim().starts_with("net:["));
+        assert_ne!(stdout.trim(), parent_netns.to_string_lossy());
     } else {
         assert!(
             stderr.contains("network"),

@@ -8,9 +8,9 @@ use jiff::{civil::DateTime, tz::TimeZone};
     version,
     about = "Generic Shell Script Compiler",
     long_about = "rshc compiles shell scripts into encrypted binaries.\n\n\
-        The compiled binary decrypts and executes the original script at runtime, \
-        protecting the source code from being read directly. Supports bash, zsh, dash, \
-        ksh, fish, csh, tcsh, perl, python, ruby, node, rc, and more.",
+        The compiled binary decrypts and executes the original script at runtime. \
+        Without password protection this is obfuscation, not source confidentiality. \
+        Built-in interpreter settings include bash, zsh, dash, ksh, fish, csh, tcsh, perl and rc.",
     after_help = "\x1b[1mExamples:\x1b[0m\n  \
         rshc -f script.sh                    Compile script.sh → script.sh.x\n  \
         rshc -f script.sh -o binary          Compile with custom output name\n  \

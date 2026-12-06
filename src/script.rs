@@ -115,9 +115,19 @@ pub fn eval_shell(
         }
     };
 
-    // Validate that the shell binary actually exists
-    if !std::path::Path::new(&shll).exists() {
-        bail!("rshc: shell '{}' not found", shll);
+    // Validate explicit interpreter paths too; existence alone accepts directories
+    // and files that cannot be executed.
+    let meta = std::fs::metadata(&shll)
+        .map_err(|e| anyhow::anyhow!("rshc: shell '{}' not accessible: {}", shll, e))?;
+    if !meta.is_file() {
+        bail!("rshc: shell '{}' is not a regular file", shll);
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if meta.permissions().mode() & 0o111 == 0 {
+            bail!("rshc: shell '{}' is not executable", shll);
+        }
     }
 
     let shell_name = shll.rsplit('/').next().unwrap_or("");

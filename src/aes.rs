@@ -5,7 +5,8 @@ use zeroize::Zeroize;
 /// Returns (ciphertext_with_tag, nonce).
 pub fn aes_encrypt(data: &[u8], key: &[u8; 32]) -> Result<(Vec<u8>, [u8; 12]), String> {
     let mut nonce_bytes = [0u8; 12];
-    rand::Rng::fill(&mut rand::rngs::OsRng, &mut nonce_bytes);
+    rand::TryRng::try_fill_bytes(&mut rand::rngs::SysRng, &mut nonce_bytes)
+        .map_err(|e| format!("cannot generate AES nonce: {e}"))?;
     // Preserve the existing ciphertext/tag and separate nonce representation.
     let ciphertext = aead::encrypt_raw(Algorithm::Aes256Gcm, key, &nonce_bytes, b"", data)
         .map_err(|e| format!("AES-256-GCM encryption failed: {}", e))?;

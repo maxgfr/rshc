@@ -1,8 +1,9 @@
 use std::io::Write;
 
-use rand::rngs::OsRng;
+use rand::rand_core::UnwrapErr;
+use rand::rngs::SysRng;
 use rand::seq::SliceRandom;
-use rand::Rng;
+use rand::{Rng, RngExt};
 
 use crate::noise::{rand_chr, rand_mod};
 use crate::script::ShellInfo;
@@ -54,7 +55,7 @@ pub struct EncryptedScript {
 /// Encrypt the script and all metadata fields using RC4.
 /// This is the shared encryption logic used by both the C codegen and native paths.
 pub fn encrypt_script(job: &CompileJob) -> anyhow::Result<EncryptedScript> {
-    let mut rng = OsRng;
+    let mut rng = UnwrapErr(SysRng);
 
     // Prepare plaintext data items
     let mut msg1: Vec<u8> = format!("has expired!\n{}", job.mail).into_bytes();
@@ -76,7 +77,7 @@ pub fn encrypt_script(job: &CompileJob) -> anyhow::Result<EncryptedScript> {
     lsto_bytes.push(0);
 
     // Randomize integrity test strings per build to prevent known-plaintext attacks on RC4
-    let tst1_str = format!("loc_{:016x}\0", rng.gen::<u64>());
+    let tst1_str = format!("loc_{:016x}\0", rng.random::<u64>());
     let mut tst1: Vec<u8> = tst1_str.into_bytes();
     let chk1_plain = tst1.clone();
 
@@ -91,7 +92,7 @@ pub fn encrypt_script(job: &CompileJob) -> anyhow::Result<EncryptedScript> {
     let mut text_bytes: Vec<u8> = job.text.to_vec();
     text_bytes.push(0);
 
-    let tst2_str = format!("shl_{:016x}\0", rng.gen::<u64>());
+    let tst2_str = format!("shl_{:016x}\0", rng.random::<u64>());
     let mut tst2: Vec<u8> = tst2_str.into_bytes();
     let chk2_plain = tst2.clone();
 
@@ -231,7 +232,7 @@ fn prnt_array(
 /// Matches write_C() in shc.c:1184-1298.
 pub fn write_c(job: &CompileJob) -> anyhow::Result<String> {
     let encrypted = encrypt_script(job)?;
-    let mut rng = OsRng;
+    let mut rng = UnwrapErr(SysRng);
 
     // --- Output C file ---
     let output_path = format!("{}.x.c", job.file);

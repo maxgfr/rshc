@@ -3,7 +3,7 @@
 # Adapted from SHC's test/ttest.sh
 # Tests rshc across multiple shells and option combinations
 
-shells=('/bin/sh' '/bin/dash' '/bin/bash' '/bin/ash' '/bin/ksh' '/bin/zsh' '/usr/bin/tcsh' '/bin/csh' '/usr/bin/rc')
+shells=('sh' 'dash' 'bash' 'ash' 'ksh' 'zsh' 'tcsh' 'csh' 'rc')
 ## Install (Debian/Ubuntu): sudo apt install dash bash ash ksh zsh tcsh csh rc
 
 check_opts=('' '-r' '-v' '-D' '-S')
@@ -20,17 +20,18 @@ fc=0
 sc=0
 echo
 echo "== Running tests ..."
-for shell in ${shells[@]}; do
+for shell_name in "${shells[@]}"; do
+    shell=$(command -v "$shell_name")
     if [ ! -x "$shell" ]; then
         echo    "===================================================="
-        echo -e "=== $shell: ${txtrst}SKIPPED (not found)${txtrst}"
+        echo -e "=== $shell_name: ${txtrst}SKIPPED (not found)${txtrst}"
         echo    "===================================================="
         ((sc++))
         continue
     fi
     for opt in "${check_opts[@]}"; do
         tmpd=$(mktemp -d)
-        tmpf="$tmpd/test.$(basename $shell)"
+        tmpf="$tmpd/test.$(basename "$shell")"
         echo '#!'"$shell
         echo 'Hello World fp:'\$1 sp:\$2
         " > "$tmpf"

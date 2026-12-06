@@ -87,6 +87,11 @@ fn main() -> Result<()> {
         .as_deref()
         .ok_or_else(|| anyhow::anyhow!("rshc: -f <file> is required"))?;
 
+    #[cfg(not(target_os = "linux"))]
+    if args.no_network {
+        anyhow::bail!("rshc: --no-network is only supported on Linux");
+    }
+
     // Parse expiration date
     let date = args.parse_expiry()?;
     if args.verbose && !date.is_empty() {

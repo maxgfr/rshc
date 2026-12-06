@@ -1,5 +1,6 @@
-use criterion::{black_box, criterion_group, criterion_main, Criterion};
+use criterion::{criterion_group, criterion_main, Criterion};
 use rshc::rc4::Rc4;
+use std::hint::black_box;
 
 fn bench_rc4_encrypt(c: &mut Criterion) {
     let mut group = c.benchmark_group("rc4");

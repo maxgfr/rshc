@@ -219,23 +219,36 @@ pub fn read_password(prompt: &str) -> std::io::Result<String> {
 
     #[cfg(unix)]
     {
-        use std::io::BufRead;
-        unsafe {
-            let mut termios: libc::termios = std::mem::zeroed();
-            libc::tcgetattr(libc::STDIN_FILENO, &mut termios);
-            let orig = termios;
-            termios.c_lflag &= !libc::ECHO;
-            libc::tcsetattr(libc::STDIN_FILENO, libc::TCSANOW, &termios);
+        use std::io::{BufRead, IsTerminal};
+        let stdin = std::io::stdin();
+        let original = if stdin.is_terminal() {
+            // A password must not be read from a terminal if disabling echo fails.
+            unsafe {
+                let mut termios: libc::termios = std::mem::zeroed();
+                if libc::tcgetattr(libc::STDIN_FILENO, &mut termios) != 0 {
+                    return Err(std::io::Error::last_os_error());
+                }
+                let orig = termios;
+                termios.c_lflag &= !libc::ECHO;
+                if libc::tcsetattr(libc::STDIN_FILENO, libc::TCSANOW, &termios) != 0 {
+                    return Err(std::io::Error::last_os_error());
+                }
+                Some(orig)
+            }
+        } else {
+            None
+        };
 
-            let mut password = String::new();
-            let result = std::io::stdin().lock().read_line(&mut password);
-
-            libc::tcsetattr(libc::STDIN_FILENO, libc::TCSANOW, &orig);
-            eprintln!();
-
-            result?;
-            Ok(strip_password_line_ending(password))
+        let mut password = String::new();
+        let result = stdin.lock().read_line(&mut password);
+        if let Some(orig) = original {
+            if unsafe { libc::tcsetattr(libc::STDIN_FILENO, libc::TCSANOW, &orig) } != 0 {
+                return Err(std::io::Error::last_os_error());
+            }
         }
+        eprintln!();
+        result?;
+        Ok(strip_password_line_ending(password))
     }
 
     #[cfg(not(unix))]

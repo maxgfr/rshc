@@ -131,6 +131,9 @@ pub fn make(file: &str, outfile: Option<&str>, verbose: bool, target: Option<&st
     };
 
     let c_file = format!("{}.x.c", file);
+    // Recheck after the C source has been created, including on filesystems
+    // where two differently spelled paths can refer to the same new file.
+    ensure_distinct_paths(Path::new(&c_file), Path::new(&out))?;
 
     let staged = StagedOutput::new(Path::new(&out))?;
     let staged_path = staged.path();
