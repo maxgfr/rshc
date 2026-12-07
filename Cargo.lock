@@ -930,9 +930,9 @@ dependencies = [
 
 [[package]]
 name = "pqbox"
-version = "1.3.0"
+version = "1.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fd8a654cb60ca11b694c9939d9fca5811d866a63db9b65a12a1e700a93b2c588"
+checksum = "76f293d483b6f8d2f64b0293c275e3510a536f22e3d288d490388bd6a13460e7"
 dependencies = [
  "aes-gcm",
  "argon2",
