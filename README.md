@@ -213,7 +213,7 @@ The legacy Rust AES-256-GCM, Argon2id, SHA-256 and constant-time comparison help
 - **Parent process inspection**: checks if the parent process is a known debugger (gdb, lldb, strace, ltrace, radare2, etc.)
 - **TracerPid monitoring**: `/proc/self/status` check (Linux)
 - **P_TRACED flag**: sysctl-based trace detection (macOS)
-- **RDTSC timing**: CPU cycle counter detects single-stepping (x86_64) — impossible to fake without hardware modification
+- **RDTSC timing**: CPU cycle-counter heuristic for single-stepping (x86_64 only; a no-op on other architectures such as Apple Silicon). Like every timing check it raises the cost of debugging, it does not make it impossible
 - **Timer-based anti-debug**: wall-clock timing detects single-stepping (30s threshold)
 - **Environment injection detection**: `LD_PRELOAD`, `LD_AUDIT`, `LD_LIBRARY_PATH`, `GCONV_PATH`, `LSAN_OPTIONS`, `ASAN_OPTIONS`, `UBSAN_OPTIONS`, `DYLD_INSERT_LIBRARIES`, `DYLD_LIBRARY_PATH`, `DYLD_FRAMEWORK_PATH`
 - **Seccomp-BPF syscall filter** (Linux): blocks `ptrace`, `process_vm_readv`, `process_vm_writev` at kernel level after anti-debug checks — prevents debugger attachment post-verification
@@ -253,7 +253,7 @@ Parameters: 19 MiB memory, 2 iterations, 1 lane. Argon2id increases the cost of 
 - **MADV_DONTDUMP**: Sensitive memory excluded from core dumps (Linux)
 - **zeroize**: All sensitive data zeroed after use (keys, decrypted script, passwords) using volatile writes that cannot be optimized away
 - **Minimal plaintext window**: script is decrypted into a ProtectedBuffer, protected (PROT_NONE), and only unprotected at the instant of execution
-- **Compile-time string encryption** (`obfstr`): all error messages encrypted at compile time with per-string random keys — zero plaintext strings in the binary (verified with `strings`)
+- **Compile-time string obfuscation** (`obfstr`): the runner's own status and error messages are encrypted at compile time with per-string random keys, so those messages do not appear in a plain `strings` dump. This covers rshc's own literals only — text from the Rust standard library and linked crates (I/O and crypto error messages, for example) is still present — so it raises the bar for static inspection rather than removing all plaintext from the binary
 
 #### Network & host isolation
 
