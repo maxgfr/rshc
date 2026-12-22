@@ -76,6 +76,7 @@ pub fn eval_shell(
     cli_inlo: Option<&str>,
     cli_xecc: Option<&str>,
     cli_lsto: Option<&str>,
+    stdin_mode: bool,
     verbose: bool,
 ) -> Result<ShellInfo> {
     // Find first line
@@ -149,7 +150,13 @@ pub fn eval_shell(
                 xecc = Some(entry.xecc.to_string());
             }
             if lsto.is_none() {
-                lsto = Some(entry.lsto.to_string());
+                // With -s, the first script argument can look like a shell
+                // option. Other interpreters (e.g. tcsh) use their own separator.
+                let separator = match shell_name {
+                    "sh" | "bash" | "dash" | "ksh" | "zsh" if stdin_mode => "--",
+                    _ => entry.lsto,
+                };
+                lsto = Some(separator.to_string());
             }
             break;
         }
@@ -200,16 +207,28 @@ mod tests {
     #[test]
     fn test_eval_shell_sh() {
         let text = b"#!/bin/sh\necho hello\n";
-        let info = eval_shell(text, None, None, None, false).unwrap();
+        let info = eval_shell(text, None, None, None, false, false).unwrap();
         assert_eq!(info.shll, "/bin/sh");
         assert_eq!(info.inlo, "-c");
+        assert!(info.lsto.is_empty());
         assert!(info.opts.is_empty());
+    }
+
+    #[test]
+    fn test_stdin_separator_respects_explicit_last_option() {
+        let text = b"#!/usr/bin/env sh\necho hello\n";
+        let info = eval_shell(text, None, None, None, true, false).unwrap();
+        assert_eq!(info.lsto, "--");
+        for last in ["", "-e", "--"] {
+            let info = eval_shell(text, None, None, Some(last), true, false).unwrap();
+            assert_eq!(info.lsto, last);
+        }
     }
 
     #[test]
     fn test_eval_shell_bash() {
         let text = b"#!/bin/bash\necho hello\n";
-        let info = eval_shell(text, None, None, None, false).unwrap();
+        let info = eval_shell(text, None, None, None, false, false).unwrap();
         assert_eq!(info.shll, "/bin/bash");
         assert_eq!(info.inlo, "-c");
         assert_eq!(info.xecc, "exec '%s' \"$@\"");
@@ -218,7 +237,7 @@ mod tests {
     #[test]
     fn test_eval_shell_env_bash() {
         let text = b"#!/usr/bin/env bash\necho hello\n";
-        let info = eval_shell(text, None, None, None, false).unwrap();
+        let info = eval_shell(text, None, None, None, false, false).unwrap();
         // Should resolve to an actual path, not "/usr/bin/env"
         assert!(info.shll.ends_with("/bash"));
         assert_eq!(info.inlo, "-c");
@@ -227,31 +246,39 @@ mod tests {
     #[test]
     fn test_eval_shell_no_shebang() {
         let text = b"echo hello\n";
-        assert!(eval_shell(text, None, None, None, false).is_err());
+        assert!(eval_shell(text, None, None, None, false, false).is_err());
     }
 
     #[test]
     fn test_eval_shell_empty_shebang() {
         let text = b"#!\n";
-        assert!(eval_shell(text, None, None, None, false).is_err());
+        assert!(eval_shell(text, None, None, None, false, false).is_err());
     }
 
     #[test]
     fn test_eval_shell_too_many_options() {
         let text = b"#!/bin/bash -e -x\necho hello\n";
-        assert!(eval_shell(text, None, None, None, false).is_err());
+        assert!(eval_shell(text, None, None, None, false, false).is_err());
     }
 
     #[test]
     fn test_eval_shell_nonexistent() {
         let text = b"#!/bin/nonexistent_shell_xyz\necho hello\n";
-        assert!(eval_shell(text, None, None, None, false).is_err());
+        assert!(eval_shell(text, None, None, None, false, false).is_err());
     }
 
     #[test]
     fn test_eval_shell_cli_overrides() {
         let text = b"#!/bin/sh\necho hello\n";
-        let info = eval_shell(text, Some("-e"), Some("exec '%s'"), Some("--"), false).unwrap();
+        let info = eval_shell(
+            text,
+            Some("-e"),
+            Some("exec '%s'"),
+            Some("--"),
+            false,
+            false,
+        )
+        .unwrap();
         assert_eq!(info.inlo, "-e");
         assert_eq!(info.xecc, "exec '%s'");
         assert_eq!(info.lsto, "--");
@@ -260,7 +287,7 @@ mod tests {
     #[test]
     fn test_eval_shell_with_option() {
         let text = b"#!/bin/bash -e\necho hello\n";
-        let info = eval_shell(text, None, None, None, false).unwrap();
+        let info = eval_shell(text, None, None, None, false, false).unwrap();
         assert_eq!(info.shll, "/bin/bash");
         assert_eq!(info.opts, "-e");
     }
@@ -268,7 +295,7 @@ mod tests {
     #[test]
     fn test_eval_shell_with_repeated_whitespace() {
         let text = b"#!  /bin/bash  \t -e  \n";
-        let info = eval_shell(text, None, None, None, false).unwrap();
+        let info = eval_shell(text, None, None, None, false, false).unwrap();
         assert_eq!(info.shll, "/bin/bash");
         assert_eq!(info.opts, "-e");
     }

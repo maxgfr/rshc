@@ -85,8 +85,8 @@ tests/
 4. **Parent process inspection**: checks /proc/<ppid>/comm for known debuggers (gdb, lldb, strace, ltrace, radare2...)
 5. **P_TRACED flag (macOS)**: sysctl-based trace detection using raw kinfo_proc
 6. **TracerPid monitoring**: /proc/self/status check (Linux)
-7. **Environment injection detection**: LD_PRELOAD, LD_AUDIT, GCONV_PATH, sanitizer options (LSAN/ASAN/UBSAN_OPTIONS), DYLD_INSERT_LIBRARIES — the vars that load/hook code. Library search-path vars (LD_LIBRARY_PATH, DYLD_LIBRARY_PATH, DYLD_FRAMEWORK_PATH) are intentionally NOT flagged: they're set legitimately by CI/dev/packaging and would cause false positives.
-8. **RDTSC timing** (x86_64): CPU cycle counter detects single-stepping — impossible to fake without hardware modification
+7. With `-U`, **environment injection detection** checks `LD_PRELOAD`, `LD_AUDIT`, `GCONV_PATH`, `LSAN_OPTIONS`, `ASAN_OPTIONS` and `UBSAN_OPTIONS`. On macOS it also checks `DYLD_INSERT_LIBRARIES`. It ignores library search paths such as `LD_LIBRARY_PATH`, `DYLD_LIBRARY_PATH` and `DYLD_FRAMEWORK_PATH`.
+8. The **RDTSC timing** check uses the CPU cycle counter as a heuristic on x86_64 with `-U`. The check is inactive on other architectures, including Apple Silicon.
 9. **Timer-based anti-debug**: wall-clock timing detects single-stepping (30s threshold)
 10. **Seccomp-BPF** (Linux): after anti-debug checks pass, installs kernel-level filter blocking ptrace, process_vm_readv, process_vm_writev — prevents debugger attachment post-verification
 11. **VM detection** (`--anti-vm`): CPUID hypervisor bit (x86_64) + DMI/SMBIOS checks (Linux)
@@ -112,7 +112,7 @@ tests/
 - **Host binding** (`--bind-host`): Binary bound to machine identity (hostname + machine-id/hardware UUID).
 - **Network isolation** (`--no-network`): Linux unshare(CLONE_NEWNET) drops all network access before script execution.
 - **Binary integrity**: SHA-256 hash of runner binary verified at startup.
-- **Compile-time string encryption** (`obfstr`): all error messages encrypted at compile time with per-string random keys — zero plaintext in the binary (verified with `strings`). Replaces the old XOR approach.
+- The runner uses `obfstr` for **compile-time obfuscation** of selected string literals. Other messages from the runner and its dependencies can still appear in a `strings` dump, including `invalid payload:` and `cannot read password:`.
 - **Debug exec** (`-D`): Prints exec details when flag is set.
 
 ### Pre-processing order

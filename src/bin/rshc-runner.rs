@@ -553,15 +553,22 @@ fn exec_stdin_mode(
         die(me, &format!("{}: {}", shll_str, e));
     });
 
-    if let Some(mut stdin) = child.stdin.take() {
-        stdin.write_all(text_bytes).unwrap_or_else(|e| {
-            die(me, &format!("cannot write to shell stdin: {}", e));
-        });
-    }
-
+    let write_result = child
+        .stdin
+        .take()
+        .expect("shell stdin was configured as piped")
+        .write_all(text_bytes);
     let status = child.wait().unwrap_or_else(|e| {
         die(me, &format!("cannot wait for shell: {}", e));
     });
+
+    // An early exit can close the pipe before the whole script is consumed.
+    // In that case the shell's status is authoritative.
+    if let Err(e) = write_result {
+        if e.kind() != std::io::ErrorKind::BrokenPipe {
+            die(me, &format!("cannot write to shell stdin: {}", e));
+        }
+    }
 
     process::exit(status.code().unwrap_or(1));
 }

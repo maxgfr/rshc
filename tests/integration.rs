@@ -431,6 +431,56 @@ fn test_native_compile_stdin_mode() {
 }
 
 #[test]
+fn test_native_stdin_preserves_arguments() {
+    let script = create_script("#!/bin/sh\nprintf '%s\\n' \"$#\" \"$@\"\n");
+    let dir = tempfile::tempdir().unwrap();
+    let binary = dir.path().join("args");
+    Command::cargo_bin("rshc")
+        .unwrap()
+        .args(["-n", "--stdin-mode", "-f"])
+        .arg(script.path())
+        .arg("-o")
+        .arg(&binary)
+        .assert()
+        .success();
+
+    for first in ["-q", "--", "-e", "+x"] {
+        let out = run_bin(&binary, &[first, "two words", ""]);
+        assert!(out.status.success(), "{out:?}");
+        assert_eq!(out.stdout, format!("3\n{first}\ntwo words\n\n").as_bytes());
+    }
+}
+
+#[test]
+fn test_native_stdin_early_exit_preserves_shell_status() {
+    // Exceed the pipe capacity so the shell exits while the runner is writing.
+    let script = create_script(&format!(
+        "#!/bin/sh\necho early\nexit \"$1\"\n{}",
+        "# trailing comment\n".repeat(65536)
+    ));
+    let dir = tempfile::tempdir().unwrap();
+    let binary = dir.path().join("early");
+    for compress in [false, true] {
+        let mut cmd = Command::cargo_bin("rshc").unwrap();
+        if compress {
+            cmd.arg("--compress");
+        }
+        cmd.args(["-n", "--stdin-mode", "-f"])
+            .arg(script.path())
+            .arg("-o")
+            .arg(&binary)
+            .assert()
+            .success();
+        for code in [0, 7] {
+            let out = run_bin(&binary, &[&code.to_string()]);
+            assert_eq!(out.status.code(), Some(code), "{out:?}");
+            assert_eq!(out.stdout, b"early\n");
+            assert!(out.stderr.is_empty(), "{out:?}");
+        }
+    }
+}
+
+#[test]
 fn test_native_compile_max_runs() {
     let script = create_script("#!/bin/sh\necho run\n");
     let outdir = tempfile::tempdir().unwrap();

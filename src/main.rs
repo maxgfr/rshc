@@ -129,6 +129,7 @@ fn main() -> Result<()> {
         args.iopt.as_deref(),
         args.xecc.as_deref(),
         args.lopt.as_deref(),
+        args.stdin_mode,
         args.verbose,
     )?;
 
@@ -177,7 +178,7 @@ fn main() -> Result<()> {
         // Pre-process text: compress then AES-encrypt BEFORE RC4. In password
         // mode the AEAD key is the password-derived key, not a random one.
         let (processed_text, aes_key, aes_nonce) = native::preprocess_text(
-            &text,
+            text,
             &native_opts,
             password_material.as_ref().map(|m| &m.key),
             args.verbose,
@@ -188,15 +189,14 @@ fn main() -> Result<()> {
             date: &date,
             mail: &args.mail,
             shell: &shell_info,
-            text: &processed_text,
             relax: args.relax,
             options,
             argv_str: "",
         };
-        let encrypted = codegen::encrypt_script(&job)?;
+        let encrypted = codegen::encrypt_script(&job, processed_text)?;
 
         native::build_native(
-            &encrypted,
+            encrypted,
             &job.options,
             &native_opts,
             &aes_key,
@@ -246,12 +246,11 @@ fn main() -> Result<()> {
             date: &date,
             mail: &args.mail,
             shell: &shell_info,
-            text: &text,
             relax: args.relax,
             options,
             argv_str: &argv_str,
         };
-        codegen::write_c(&job)?;
+        codegen::write_c(&job, text)?;
 
         compiler::make(
             file,

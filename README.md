@@ -213,13 +213,13 @@ The legacy Rust AES-256-GCM, Argon2id, SHA-256 and constant-time comparison help
 - **Parent process inspection**: checks if the parent process is a known debugger (gdb, lldb, strace, ltrace, radare2, etc.)
 - **TracerPid monitoring**: `/proc/self/status` check (Linux)
 - **P_TRACED flag**: sysctl-based trace detection (macOS)
-- **RDTSC timing**: CPU cycle-counter heuristic for single-stepping (x86_64 only; a no-op on other architectures such as Apple Silicon). Like every timing check it raises the cost of debugging, it does not make it impossible
+- The **RDTSC timing** check uses the CPU cycle counter as a heuristic on x86_64 with `-U`. The check is inactive on other architectures, including Apple Silicon.
 - **Timer-based anti-debug**: wall-clock timing detects single-stepping (30s threshold)
-- **Environment injection detection**: `LD_PRELOAD`, `LD_AUDIT`, `LD_LIBRARY_PATH`, `GCONV_PATH`, `LSAN_OPTIONS`, `ASAN_OPTIONS`, `UBSAN_OPTIONS`, `DYLD_INSERT_LIBRARIES`, `DYLD_LIBRARY_PATH`, `DYLD_FRAMEWORK_PATH`
+- With `-U`, **environment injection detection** checks `LD_PRELOAD`, `LD_AUDIT`, `GCONV_PATH`, `LSAN_OPTIONS`, `ASAN_OPTIONS` and `UBSAN_OPTIONS`. On macOS it also checks `DYLD_INSERT_LIBRARIES`. It ignores library search paths such as `LD_LIBRARY_PATH`, `DYLD_LIBRARY_PATH` and `DYLD_FRAMEWORK_PATH`.
 - **Seccomp-BPF syscall filter** (Linux): blocks `ptrace`, `process_vm_readv`, `process_vm_writev` at kernel level after anti-debug checks — prevents debugger attachment post-verification
 - **Core dump prevention**: `RLIMIT_CORE=0` + `PR_SET_DUMPABLE=0` (verified)
 - **Binary integrity**: SHA-256 self-checksum detects tampering
-- **Runner symlink check**: prevents binary substitution attacks
+- **Runner lookup** resolves symbolic links to the runner alongside the compiler.
 - **Constant-time comparisons**: password, host identity and integrity hash comparisons use `pqbox::ct_eq`
 - **PR_SET_MDWE** (Linux 6.3+): denies write-execute memory mappings, blocking code injection attacks
 - **VM/hypervisor detection** (`--anti-vm`): CPUID hypervisor bit (x86_64) and DMI/SMBIOS checks (Linux) detect VMware, VirtualBox, KVM, Hyper-V, Xen, Parallels
@@ -244,7 +244,7 @@ Parameters: 19 MiB memory, 2 iterations, 1 lane. Argon2id increases the cost of 
 #### Process hiding
 
 - **Default mode**: 4096-space prefix hides script in process listings
-- **Stdin mode** (`--stdin-mode`): pipes script via stdin — invisible in `/proc/*/cmdline`
+- **Stdin mode** (`--stdin-mode`) sends the script through a pipe. This uses the shell's standard input and can be slower for large scripts. For sh, bash, dash, ksh and zsh, the compiler adds `--` after `-s` so arguments such as `-q` reach the script unchanged. An explicit `--last-opt` overrides this default.
 
 #### Anti-forensics & memory protection
 
@@ -253,7 +253,7 @@ Parameters: 19 MiB memory, 2 iterations, 1 lane. Argon2id increases the cost of 
 - **MADV_DONTDUMP**: Sensitive memory excluded from core dumps (Linux)
 - **zeroize**: All sensitive data zeroed after use (keys, decrypted script, passwords) using volatile writes that cannot be optimized away
 - **Minimal plaintext window**: script is decrypted into a ProtectedBuffer, protected (PROT_NONE), and only unprotected at the instant of execution
-- **Compile-time string obfuscation** (`obfstr`): the runner's own status and error messages are encrypted at compile time with per-string random keys, so those messages do not appear in a plain `strings` dump. This covers rshc's own literals only — text from the Rust standard library and linked crates (I/O and crypto error messages, for example) is still present — so it raises the bar for static inspection rather than removing all plaintext from the binary
+- The runner uses `obfstr` for **compile-time obfuscation** of selected string literals. Other messages from the runner and its dependencies can still appear in a `strings` dump, including `invalid payload:` and `cannot read password:`.
 
 #### Network & host isolation
 
@@ -324,6 +324,10 @@ bash tests/shell/release-auth.sh
 # Benchmarks (RC4, AES-256-GCM, Argon2id, compression, payload serialization)
 cargo bench
 
+# End-to-end benchmarks (Python 3.8+, /bin/sh and a C compiler)
+cargo build --release --locked
+python3 benches/cli.py
+
 # Fuzzing (requires cargo-fuzz and nightly Rust)
 cargo +nightly fuzz run fuzz_payload_deserialize
 cargo +nightly fuzz run fuzz_payload_from_exe
@@ -333,6 +337,14 @@ cargo +nightly fuzz run fuzz_rc4
 chmod +x tests/shell/ttest.sh
 tests/shell/ttest.sh ./target/release/rshc
 ```
+
+The CLI benchmark reports median compilation time, warm execution time and
+executable size on repetitive 1 KiB and 64 KiB scripts. It also times the same
+scripts with `/bin/sh` reading a file or a pipe. To compare builds, pass paths
+to both compilers, each with its matching `rshc-runner` alongside it. For
+example, run `python3 benches/cli.py /path/to/old/rshc target/release/rshc`.
+The benchmark interleaves builds, verifies script output and uses a temporary
+directory. Classic output sizes vary with randomized padding.
 
 Test coverage includes:
 - Modern default CLI, archive creation, explicit legacy routing and compatibility
@@ -357,19 +369,19 @@ Test coverage includes:
 
 ### Native mode (`-n`)
 
-1. Same encryption pipeline as classic mode (steps 1-3)
-2. Optionally pre-processes text: compression (deflate), then AES-256-GCM encryption
-3. Verifies runner binary is not a symlink
-4. Serializes into V2 binary payload format with extended fields
+1. Optionally compresses the script with Deflate and applies AES-256-GCM or ChaCha20-Poly1305 if enabled
+2. Uses the shared classic encryption pipeline for script bytes and metadata
+3. Locates the runner and resolves symbolic links
+4. Assembles the V2 payload with extended fields
 5. Copies the runner stub, sets restrictive permissions (0o700) during build
 6. Computes SHA-256 integrity hash of the runner
 7. Appends the payload, sets final permissions (0o775)
 
 At runtime:
-1. Starts anti-debug timers (wall-clock + RDTSC cycle counter)
-2. Disables core dumps (verified), sets `PR_SET_NO_NEW_PRIVS`
-3. Multi-layer debugger detection: ptrace, SIGTRAP, Frida, parent process, env injection, TracerPid, RDTSC timing
-4. Installs seccomp-BPF filter (blocks ptrace/process_vm_readv/writev)
+1. Starts the wall-clock timer and, on x86_64, reads the RDTSC cycle counter
+2. With `-U`, disables core dumps on Linux and macOS and requests `PR_SET_NO_NEW_PRIVS` on Linux
+3. With `-U`, runs the platform-specific debugger checks described above
+4. On Linux with `-U`, attempts to install the seccomp-BPF filter
 5. VM detection if `--anti-vm` enabled (CPUID / DMI)
 6. Verifies binary integrity (SHA-256)
 7. Prompts for password if required (derives the AEAD key via Argon2id; a domain-separated constant-time pre-check, with the AEAD auth tag as the true gate)
@@ -384,7 +396,7 @@ At runtime:
 
 The historical compiler is a Rust port of [**SHC**](https://github.com/neurobin/shc) by Md Jahidul Hamid, originally created by Francisco Garcia. Its RC4 encryption and C runtime are derived from SHC. The independent modern mode delegates cryptography to [**pqbox**](https://github.com/maxgfr/pqbox).
 
-The security hardening features in native mode (anti-debug detection, memory zeroing, XOR string obfuscation, binary integrity verification, password protection) are inspired by [**chenyukang/rshc**](https://github.com/chenyukang/rshc) by Yukang Chen.
+The security hardening features in native mode (anti-debug detection, memory zeroing, string obfuscation, binary integrity verification, password protection) are inspired by [**chenyukang/rshc**](https://github.com/chenyukang/rshc) by Yukang Chen.
 
 SHC is licensed under the [GNU GPL v3](https://www.gnu.org/licenses/gpl-3.0.html).
 

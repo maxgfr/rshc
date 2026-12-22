@@ -20,13 +20,12 @@ pub struct CodegenOptions {
     pub mmap2: bool,
 }
 
-/// All inputs needed to generate the compiled C output.
+/// Script metadata and options shared by the two compilers.
 pub struct CompileJob<'a> {
     pub file: &'a str,
     pub date: &'a str,
     pub mail: &'a str,
     pub shell: &'a ShellInfo,
-    pub text: &'a [u8],
     pub relax: bool,
     pub options: CodegenOptions,
     pub argv_str: &'a str,
@@ -54,7 +53,10 @@ pub struct EncryptedScript {
 
 /// Encrypt the script and all metadata fields using RC4.
 /// This is the shared encryption logic used by both the C codegen and native paths.
-pub fn encrypt_script(job: &CompileJob) -> anyhow::Result<EncryptedScript> {
+pub fn encrypt_script(
+    job: &CompileJob,
+    mut text_bytes: Vec<u8>,
+) -> anyhow::Result<EncryptedScript> {
     let mut rng = UnwrapErr(SysRng);
 
     // Prepare plaintext data items
@@ -89,7 +91,6 @@ pub fn encrypt_script(job: &CompileJob) -> anyhow::Result<EncryptedScript> {
     let mut opts_bytes: Vec<u8> = job.shell.opts.as_bytes().to_vec();
     opts_bytes.push(0);
 
-    let mut text_bytes: Vec<u8> = job.text.to_vec();
     text_bytes.push(0);
 
     let tst2_str = format!("shl_{:016x}\0", rng.random::<u64>());
@@ -230,8 +231,8 @@ fn prnt_array(
 
 /// Generate the C output file with encrypted script data and runtime code.
 /// Matches write_C() in shc.c:1184-1298.
-pub fn write_c(job: &CompileJob) -> anyhow::Result<String> {
-    let encrypted = encrypt_script(job)?;
+pub fn write_c(job: &CompileJob, text: Vec<u8>) -> anyhow::Result<String> {
+    let encrypted = encrypt_script(job, text)?;
     let mut rng = UnwrapErr(SysRng);
 
     // --- Output C file ---

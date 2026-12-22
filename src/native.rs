@@ -91,12 +91,11 @@ pub fn derive_password_material() -> Result<PasswordMaterial> {
 /// mode: the key is derived from the password, never randomised or stored).
 /// Otherwise a random key is generated (convenience mode: aes/chacha alone).
 pub fn preprocess_text(
-    text: &[u8],
+    mut processed: Vec<u8>,
     native_opts: &NativeOptions,
     aead_key_override: Option<&[u8; 32]>,
     verbose: bool,
 ) -> Result<(Vec<u8>, [u8; 32], [u8; 12])> {
-    let mut processed = text.to_vec();
     let mut aes_key = [0u8; 32];
     let mut aes_nonce = [0u8; 12];
 
@@ -148,7 +147,7 @@ pub fn preprocess_text(
 /// Build a native binary by copying the runner stub and appending the encrypted payload.
 #[allow(clippy::too_many_arguments)]
 pub fn build_native(
-    encrypted: &EncryptedScript,
+    encrypted: EncryptedScript,
     options: &CodegenOptions,
     native_opts: &NativeOptions,
     aes_key: &[u8; 32],
@@ -252,7 +251,7 @@ pub fn build_native(
         extended.extend_from_slice(&encrypted.pswd);
         extended
     } else {
-        encrypted.pswd.clone()
+        encrypted.pswd
     };
 
     let payload = Payload {
@@ -260,20 +259,20 @@ pub fn build_native(
         relax_was_zero: encrypted.relax_was_zero,
         arrays: [
             pswd,
-            encrypted.msg1.clone(),
-            encrypted.date.clone(),
-            encrypted.shll.clone(),
-            encrypted.inlo.clone(),
-            encrypted.xecc.clone(),
-            encrypted.lsto.clone(),
-            encrypted.tst1.clone(),
-            encrypted.chk1.clone(),
-            encrypted.msg2.clone(),
-            encrypted.rlax.clone(),
-            encrypted.opts.clone(),
-            encrypted.text.clone(),
-            encrypted.tst2.clone(),
-            encrypted.chk2.clone(),
+            encrypted.msg1,
+            encrypted.date,
+            encrypted.shll,
+            encrypted.inlo,
+            encrypted.xecc,
+            encrypted.lsto,
+            encrypted.tst1,
+            encrypted.chk1,
+            encrypted.msg2,
+            encrypted.rlax,
+            encrypted.opts,
+            encrypted.text,
+            encrypted.tst2,
+            encrypted.chk2,
         ],
         ext_flags,
         password_salt,
