@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="rshc: two modes, no connecting door">
+  <defs>
+    <style>
+      @font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url("fonts/barlow-condensed-700-latin.woff2") format("woff2"); }
+      @font-face { font-family: "Barlow"; font-weight: 400; src: url("fonts/barlow-400-latin.woff2") format("woff2"); }
+      .display { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 700; }
+      .body { font-family: "Barlow", "Helvetica Neue", Arial, sans-serif; font-weight: 400; }
+      .stencil { fill: none; stroke: #173B4D; stroke-width: 10; stroke-linejoin: round; }
+      .line { fill: none; stroke: #173B4D; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+    <pattern id="hatch" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V16" stroke="#8EB7C2" stroke-width="4" opacity=".5"/></pattern>
+    <pattern id="frost" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#8EB7C2" opacity=".62"/><path d="M3 0V12" stroke="#E9EEF0" stroke-width="6" opacity=".7"/></pattern>
+    <g id="bolt"><circle r="9" fill="#E9EEF0" stroke="#173B4D" stroke-width="4"/><path d="M-4 4L4-4" stroke="#173B4D" stroke-width="3"/></g>
+    <g id="document"><path class="line" d="M0 0H56L78 22V112H0Z" fill="#E9EEF0" style="fill:#E9EEF0"/><path class="line" d="M56 0V22H78M16 44H62M16 62H62M16 80H46"/></g>
+    <clipPath id="bay-1"><path d="M106 384H282V552H106Q84 552 84 530V406Q84 384 106 384Z"/></clipPath>
+    <clipPath id="bay-2"><rect x="294" y="384" width="198" height="168" rx="8"/></clipPath>
+    <clipPath id="bay-3"><path d="M504 384H680Q702 384 702 406V530Q702 552 680 552H504Z"/></clipPath>
+  </defs>
+
+  <rect width="1200" height="630" fill="#E9EEF0"/>
+  <rect x="836" width="364" height="630" fill="#D97732"/>
+  <rect x="766" width="70" height="630" fill="#173B4D"/>
+  <rect x="772" width="58" height="630" fill="url(#hatch)"/>
+  <use href="#bolt" x="750" y="100"/><use href="#bolt" x="750" y="315"/><use href="#bolt" x="750" y="530"/>
+  <use href="#bolt" x="852" y="100"/><use href="#bolt" x="852" y="315"/><use href="#bolt" x="852" y="530"/>
+
+  <g class="stencil" transform="translate(73 56) scale(.9)">
+    <path d="M0 60V36Q0 20 16 20H22"/>
+    <path transform="translate(38)" d="M30 28Q30 20 22 20H8Q0 20 0 30Q0 40 8 40H22Q30 40 30 50Q30 60 22 60H8Q0 60 0 52"/>
+    <path transform="translate(86)" d="M0 0V60M11 20H16Q30 20 30 36V60"/>
+    <path transform="translate(134)" d="M30 32Q30 20 18 20H12Q0 20 0 32V48Q0 60 12 60H18Q30 60 30 48"/>
+  </g>
+  <g class="display" fill="#173B4D" font-size="94"><text x="66" y="212">Two modes, no</text><text x="66" y="300">connecting door</text></g>
+
+  <rect x="68" y="334" width="650" height="234" rx="34" fill="#173B4D"/>
+  <text class="body" x="96" y="368" font-size="20" fill="#E9EEF0">Synthetic demonstration</text>
+  <g clip-path="url(#bay-1)"><rect x="84" y="384" width="198" height="168" fill="#8EB7C2"/><use href="#document" x="144" y="400"/><path class="line" d="M84 512H282"/></g>
+  <g clip-path="url(#bay-2)"><rect x="294" y="384" width="198" height="168" fill="#8EB7C2"/><use href="#document" x="354" y="400"/><path class="line" d="M294 512H492"/><rect x="294" y="384" width="198" height="168" fill="url(#frost)"/></g>
+  <g clip-path="url(#bay-3)"><rect x="504" y="384" width="198" height="168" fill="#8EB7C2"/><use href="#document" x="564" y="400"/><path class="line" d="M504 512H702"/></g>
+  <g fill="#E9EEF0"><path d="M84 516H282V552H106Q84 552 84 530Z"/><path d="M294 516H492V544Q492 552 484 552H302Q294 552 294 544Z"/><path d="M504 516H702V530Q702 552 680 552H504Z"/></g>
+  <g class="display" font-size="26" fill="#173B4D" text-anchor="middle"><text x="183" y="543">Readable</text><text x="393" y="543">Sealed</text><text x="603" y="543">Readable</text></g>
+
+  <g transform="translate(1018 210)">
+    <circle r="128" fill="#173B4D"/><circle r="102" fill="#E9EEF0"/>
+    <g fill="#D97732"><circle cy="-115" r="6"/><circle cy="115" r="6"/><circle cx="-115" r="6"/><circle cx="115" r="6"/><circle cx="81" cy="81" r="6"/><circle cx="-81" cy="81" r="6"/><circle cx="81" cy="-81" r="6"/><circle cx="-81" cy="-81" r="6"/></g>
+    <g class="line"><path d="M-78-35H-42L-26-19V35H-78Z"/><path d="M-66-11H-46M-66 3H-40M-66 17H-52"/><path d="M-12 7H14M6-1L14 7L6 15"/><rect x="28" y="-29" width="54" height="64" rx="8" style="fill:#D97732"/><path d="M42-5L52 4L42 13M58 15H68"/></g>
+  </g>
+  <text class="display" x="1018" y="418" font-size="42" fill="#0B202C" text-anchor="middle">Historical compiler</text>
+  <text class="body" x="1018" y="454" font-size="25" fill="#0B202C" text-anchor="middle">Separate commands</text>
+  <g class="stencil" transform="translate(884 510) scale(.83)">
+    <path d="M0-5V65M12 60H36"/>
+    <path transform="translate(54)" d="M0-5V65M12 0H36M12 30H32M12 60H36"/>
+    <path transform="translate(108)" d="M40 16Q40 0 24 0H16Q0 0 0 16V44Q0 60 16 60H24Q40 60 40 44V34H22"/>
+    <path transform="translate(166)" d="M0 60V16Q0 0 16 0H24Q40 0 40 16V60M12 36H28"/>
+    <path transform="translate(224)" d="M40 16Q40 0 24 0H16Q0 0 0 16V24M0 36V44Q0 60 16 60H24Q40 60 40 44"/>
+    <path transform="translate(282)" d="M0-5V14Q0 30 20 30Q40 30 40 14V-5M20 42V65"/>
+  </g>
+</svg>

@@ -4,6 +4,8 @@
 
 A thin Rust wrapper for **post-quantum file encryption, signatures, verification and transparent archives**, powered by [`pqbox`](https://github.com/maxgfr/pqbox). Historical [SHC (Shell Script Compiler)](https://github.com/neurobin/shc) compatibility remains available as a separate mode.
 
+**[Presentation website](https://rshc.maxgfr.fr/)** — mode comparison, installation, file workflows and security limits.
+
 ## Choose your mode
 
 | Mode | Use case | Cryptography |

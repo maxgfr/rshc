@@ -1,0 +1,333 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-24T08:42:32.587Z",
+  "title": "Design System: rshc",
+  "extensions": {
+    "colorMeta": {
+      "enamel": {
+        "role": "neutral",
+        "displayName": "Enamel",
+        "canonical": "#E9EEF0",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 223.5)",
+          "oklch(26.0% 0.003 223.5)",
+          "oklch(38.0% 0.005 223.5)",
+          "oklch(50.0% 0.006 223.5)",
+          "oklch(62.0% 0.006 223.5)",
+          "oklch(74.0% 0.005 223.5)",
+          "oklch(85.0% 0.004 223.5)",
+          "oklch(95.0% 0.002 223.5)"
+        ]
+      },
+      "enamel-shade": {
+        "role": "neutral",
+        "displayName": "Enamel Shade",
+        "canonical": "#D6E1E5",
+        "tonalRamp": [
+          "oklch(15.0% 0.004 221.4)",
+          "oklch(26.0% 0.007 221.4)",
+          "oklch(38.0% 0.010 221.4)",
+          "oklch(50.0% 0.013 221.4)",
+          "oklch(62.0% 0.013 221.4)",
+          "oklch(74.0% 0.011 221.4)",
+          "oklch(85.0% 0.008 221.4)",
+          "oklch(95.0% 0.005 221.4)"
+        ]
+      },
+      "petrol": {
+        "role": "primary",
+        "displayName": "Petrol",
+        "canonical": "#173B4D",
+        "tonalRamp": [
+          "oklch(15.0% 0.016 233.1)",
+          "oklch(26.0% 0.029 233.1)",
+          "oklch(38.0% 0.041 233.1)",
+          "oklch(50.0% 0.052 233.1)",
+          "oklch(62.0% 0.052 233.1)",
+          "oklch(74.0% 0.044 233.1)",
+          "oklch(85.0% 0.031 233.1)",
+          "oklch(95.0% 0.018 233.1)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#0B202C",
+        "tonalRamp": [
+          "oklch(15.0% 0.011 236.1)",
+          "oklch(26.0% 0.020 236.1)",
+          "oklch(38.0% 0.028 236.1)",
+          "oklch(50.0% 0.036 236.1)",
+          "oklch(62.0% 0.036 236.1)",
+          "oklch(74.0% 0.030 236.1)",
+          "oklch(85.0% 0.021 236.1)",
+          "oklch(95.0% 0.012 236.1)"
+        ]
+      },
+      "legacy": {
+        "role": "reserved",
+        "displayName": "Legacy Orange",
+        "canonical": "#D97732",
+        "tonalRamp": [
+          "oklch(15.0% 0.040 52.1)",
+          "oklch(26.0% 0.067 52.1)",
+          "oklch(38.0% 0.098 52.1)",
+          "oklch(50.0% 0.129 52.1)",
+          "oklch(62.0% 0.146 52.1)",
+          "oklch(74.0% 0.124 52.1)",
+          "oklch(85.0% 0.088 52.1)",
+          "oklch(95.0% 0.029 52.1)"
+        ]
+      },
+      "legacy-tint": {
+        "role": "reserved",
+        "displayName": "Legacy Tint",
+        "canonical": "#F3DFD0",
+        "tonalRamp": [
+          "oklch(15.0% 0.009 59.3)",
+          "oklch(26.0% 0.016 59.3)",
+          "oklch(38.0% 0.024 59.3)",
+          "oklch(50.0% 0.030 59.3)",
+          "oklch(62.0% 0.030 59.3)",
+          "oklch(74.0% 0.025 59.3)",
+          "oklch(85.0% 0.018 59.3)",
+          "oklch(95.0% 0.010 59.3)"
+        ]
+      },
+      "glass": {
+        "role": "accent",
+        "displayName": "Pressure Glass",
+        "canonical": "#8EB7C2",
+        "tonalRamp": [
+          "oklch(15.0% 0.014 216.0)",
+          "oklch(26.0% 0.026 216.0)",
+          "oklch(38.0% 0.037 216.0)",
+          "oklch(50.0% 0.047 216.0)",
+          "oklch(62.0% 0.047 216.0)",
+          "oklch(74.0% 0.040 216.0)",
+          "oklch(85.0% 0.028 216.0)",
+          "oklch(95.0% 0.016 216.0)"
+        ]
+      },
+      "seam": {
+        "role": "neutral",
+        "displayName": "Seam",
+        "canonical": "#173B4D38",
+        "tonalRamp": [
+          "oklch(15.0% 0.016 233.1)",
+          "oklch(26.0% 0.029 233.1)",
+          "oklch(38.0% 0.041 233.1)",
+          "oklch(50.0% 0.052 233.1)",
+          "oklch(62.0% 0.052 233.1)",
+          "oklch(74.0% 0.044 233.1)",
+          "oklch(85.0% 0.031 233.1)",
+          "oklch(95.0% 0.018 233.1)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display Stencil",
+        "purpose": "Hero and page-head h1 in Barlow Condensed 700; the stenciled wayfinding voice."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section h2 titles in Barlow Condensed 700."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "h3 sub-heads, limit terms and suite values."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Reading text in Barlow 400 at 1.0625rem/1.5, measure capped at 68ch."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Condensed 700 labels: steps, pane state words, definition terms, buttons and bulkhead wayfinding."
+      },
+      "code": {
+        "displayName": "Command Mono",
+        "purpose": "Commands and inline code in the system mono stack at 0.8125rem/1.55."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "The single --ease custom property; every transition and keyframe uses it."
+      },
+      {
+        "name": "button-switch",
+        "value": "background-color .2s var(--ease), color .2s var(--ease)",
+        "purpose": "Primary button hover swap from petrol to pressure glass."
+      },
+      {
+        "name": "pressurize",
+        "value": "clip-path inset(0 100% 0 0) to inset(0 0 0 0), 1.2s cubic-bezier(.16, 1, .3, 1) both",
+        "purpose": "The selected sealed bay frosts over; runs only under prefers-reduced-motion: no-preference."
+      },
+      {
+        "name": "vent",
+        "value": "clip-path inset(0 0 0 0) to inset(0 0 0 100%), 1.2s cubic-bezier(.16, 1, .3, 1) both",
+        "purpose": "The opened bay clears; without motion each pane simply shows its final state."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "760px"
+      },
+      {
+        "name": "lg",
+        "value": "1100px"
+      },
+      {
+        "name": "xl",
+        "value": "1360px"
+      },
+      {
+        "name": "container-chamber-sm",
+        "value": "540px"
+      },
+      {
+        "name": "container-chamber-lg",
+        "value": "740px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The install action: petrol plate, enamel condensed label and stroke icon; hover swaps to pressure glass.",
+      "html": "<a class='ds-btn-primary' href='#install'>Install rshc <svg viewBox='0 0 26 26' aria-hidden='true'><path d='M13 1V17M5 10L13 18L21 10M2 24H24'/></svg></a>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 60px; padding: 4px 22px; border-radius: 14px; background: var(--petrol); color: var(--enamel); font: 700 1.875rem/1 var(--display); letter-spacing: .01em; text-decoration: none; transition: background-color .2s var(--ease), color .2s var(--ease); } .ds-btn-primary svg { flex: none; width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 4; } .ds-btn-primary:hover { background: var(--glass); color: var(--petrol); } .ds-btn-primary:focus-visible { outline: 4px solid var(--petrol); outline-offset: 4px; } .ds-btn-primary:active { background: var(--glass); color: var(--petrol); }"
+    },
+    {
+      "name": "Small Button",
+      "kind": "button",
+      "refersTo": "button-small",
+      "description": "Header-scale install action: the same petrol plate at 44px min-height, 12px radius and a 1.375rem label.",
+      "html": "<a class='ds-btn-small' href='/#install'>Install rshc</a>",
+      "css": ".ds-btn-small { display: inline-flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 44px; padding: 2px 16px; border-radius: 12px; background: var(--petrol); color: var(--enamel); font: 700 1.375rem/1 var(--display); letter-spacing: .01em; text-decoration: none; transition: background-color .2s var(--ease), color .2s var(--ease); } .ds-btn-small:hover { background: var(--glass); color: var(--petrol); } .ds-btn-small:focus-visible { outline: 4px solid var(--petrol); outline-offset: 4px; } .ds-btn-small:active { background: var(--glass); color: var(--petrol); }"
+    },
+    {
+      "name": "Command Block with Copy",
+      "kind": "custom",
+      "refersTo": "command-block",
+      "description": "Enamel-shade mono command slab (legacy tint in the legacy chamber) with a 36px copy button that swaps to a check for 2s after copying.",
+      "html": "<div class='ds-cmd'><code>brew install maxgfr/tap/rshc</code><button class='ds-cmd-copy' type='button' aria-label='Copy command: brew install maxgfr/tap/rshc'><svg class='ds-idle' viewBox='0 0 24 24' aria-hidden='true'><rect x='9' y='9' width='11' height='11' rx='2'/><path d='M5 15H4V4H15V5'/></svg><svg class='ds-done' viewBox='0 0 24 24' aria-hidden='true'><path d='M5 13L10 18L19 7'/></svg></button></div>",
+      "css": ".ds-cmd { position: relative; padding: 10px 48px 10px 14px; border-radius: 10px; background: var(--enamel-shade); color: var(--petrol); } .ds-cmd code { display: block; font: .8125rem/1.55 var(--mono); } .ds-cmd-copy { position: absolute; top: 3px; right: 4px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; } .ds-cmd-copy svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; } .ds-cmd-copy .ds-done { display: none; } .ds-cmd-copy.ds-is-copied .ds-done { display: block; } .ds-cmd-copy.ds-is-copied .ds-idle { display: none; } .ds-cmd-copy:hover { background: var(--petrol); color: var(--enamel); } .ds-cmd-copy:focus-visible { outline: 3px solid var(--petrol); outline-offset: -1px; } .ds-cmd-copy:active { background: var(--petrol); color: var(--enamel); }"
+    },
+    {
+      "name": "Navigation Link",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Header nav row: 44px minimum target whose 3px underline takes currentColor on hover and aria-current.",
+      "html": "<nav class='ds-nav' aria-label='Main'><ul><li><a href='/files/' aria-current='page'><span>Data mode</span></a></li><li><a href='/compiler/'><span>Compiler</span></a></li></ul></nav>",
+      "css": ".ds-nav ul { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0; padding: 0; list-style: none; } .ds-nav a { display: flex; align-items: center; min-height: 44px; color: inherit; text-decoration: none; } .ds-nav a span { padding: 2px 0; border-bottom: 3px solid transparent; } .ds-nav a:hover span, .ds-nav a[aria-current] span { border-color: currentColor; } .ds-nav a:focus-visible { outline: 4px solid var(--petrol); outline-offset: 4px; } .ds-nav a:active span { border-color: currentColor; }"
+    },
+    {
+      "name": "Install Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Bordered install room: 4px petrol frame at 28px radius holding the button, platform note and command block.",
+      "html": "<div class='ds-panel'><a class='ds-panel-btn' href='#install'>Install rshc</a><p>macOS and Linux, with Homebrew</p><div class='ds-panel-cmd'><code>brew install maxgfr/tap/rshc</code></div></div>",
+      "css": ".ds-panel { padding: 20px; border: 4px solid var(--petrol); border-radius: 28px; background: var(--enamel); color: var(--petrol); } .ds-panel-btn { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 60px; padding: 4px 22px; border-radius: 14px; background: var(--petrol); color: var(--enamel); font: 700 1.875rem/1 var(--display); letter-spacing: .01em; text-decoration: none; transition: background-color .2s var(--ease), color .2s var(--ease); } .ds-panel-btn:hover { background: var(--glass); color: var(--petrol); } .ds-panel-btn:focus-visible { outline: 4px solid var(--petrol); outline-offset: 4px; } .ds-panel-btn:active { background: var(--glass); color: var(--petrol); } .ds-panel p { margin: 14px 0 6px; font-size: .9375rem; } .ds-panel-cmd { padding: 10px 48px 10px 14px; border-radius: 10px; background: var(--enamel-shade); } .ds-panel-cmd code { display: block; font: .8125rem/1.55 var(--mono); }"
+    },
+    {
+      "name": "Pressure Window",
+      "kind": "custom",
+      "refersTo": "pressure-window",
+      "description": "Signature demonstration: a petrol frame of glass radio panes whose frost layer shows file state; selecting a bay animates pressurize or vent under prefers-reduced-motion: no-preference.",
+      "html": "<section class='ds-window' aria-label='Synthetic demonstration'><div class='ds-window-head'><p>Synthetic demonstration</p><p class='ds-hint'>Select a pane</p></div><div class='ds-bays'><input class='ds-bay-input' type='radio' name='ds-state' id='ds-state-sealed' checked><label class='ds-pane' for='ds-state-sealed'><svg viewBox='0 0 256 236' aria-hidden='true'><path class='ds-line' d='M-600 178H856'/><path class='ds-line ds-paper' d='M78 26H152L178 52V174H78Z'/><path class='ds-line' d='M152 26V52H178M96 76H160M96 98H160M96 120H142M96 142H154'/></svg><span class='ds-frost'></span><span class='ds-pane-label'><span>report.pqb</span> <strong>Sealed</strong></span></label></div></section>",
+      "css": ".ds-window { padding: 16px 20px 20px; border-radius: 32px; background: var(--petrol); color: var(--enamel); } .ds-window-head { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 12px; font-size: .875rem; line-height: 1.3; } .ds-window-head p { margin: 0; } .ds-bays { position: relative; display: grid; gap: 14px; } .ds-bay-input { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .ds-pane { position: relative; display: block; height: 196px; overflow: hidden; border-radius: 14px; background: var(--glass); color: var(--petrol); cursor: pointer; } .ds-pane svg { width: 100%; height: 100%; } .ds-line { fill: none; stroke: var(--petrol); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; } .ds-paper { fill: var(--enamel); } .ds-frost { position: absolute; inset: 0; background: var(--frost) #8EB7C27a; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); } .ds-pane-label { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; padding: 7px 14px 6px; background: var(--enamel); font-size: 1rem; line-height: 1.3; } .ds-pane-label strong { font: 700 1.375rem/1.2 var(--display); letter-spacing: .02em; } .ds-pane:hover .ds-pane-label { background: var(--glass); } .ds-bay-input:checked + .ds-pane { outline: 4px solid var(--enamel); outline-offset: -1px; } .ds-bay-input:focus-visible + .ds-pane { outline: 4px solid var(--enamel); outline-offset: 4px; } .ds-bay-input:active + .ds-pane { outline: 4px solid var(--enamel); outline-offset: -1px; } @media (prefers-reduced-motion: no-preference) { .ds-bay-input:checked + .ds-pane .ds-frost { animation: ds-pressurize 1.2s var(--ease) both; } } @keyframes ds-pressurize { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }"
+    },
+    {
+      "name": "Bulkhead",
+      "kind": "custom",
+      "refersTo": "bulkhead",
+      "description": "The petrol wall between chambers: diagonal hatch texture, bolt rows along the edges and a centered condensed wayfinding line; static, no interactive states in the build.",
+      "html": "<div class='ds-bulk'><p>No shared pipeline between these software modes</p></div>",
+      "css": ".ds-bulk { position: relative; display: flex; align-items: center; justify-content: center; min-height: var(--wall); padding: 12px 20px; background: var(--hatch) var(--petrol); } .ds-bulk p { margin: 0; padding: 8px 18px; background: var(--petrol); color: var(--enamel); font: 700 clamp(1.5rem, 1.2rem + 1.4vw, 2.125rem)/1.05 var(--display); letter-spacing: .02em; text-align: center; } .ds-bulk::before, .ds-bulk::after { content: ''; position: absolute; left: 0; right: 0; height: 22px; background: var(--bolt) 0 0 / 180px 22px round no-repeat; } .ds-bulk::before { top: -27px; } .ds-bulk::after { bottom: -27px; }"
+    },
+    {
+      "name": "State Chip",
+      "kind": "chip",
+      "refersTo": "state-chip",
+      "description": "Labeled process state for walkthroughs: 148px glass chip, 4px petrol border, 72px line icon and an enamel condensed label strip; .ds-state-sealed adds the frost texture.",
+      "html": "<div class='ds-state'><svg viewBox='0 0 140 72' aria-hidden='true'><g class='ds-line'><circle cx='42' cy='36' r='14'/><path d='M56 36H104M90 36V49M104 36V52'/></g></svg><span>Key pair</span></div>",
+      "css": ".ds-state { width: 148px; overflow: hidden; border: 4px solid var(--petrol); border-radius: 14px; background: var(--glass); color: var(--petrol); text-align: center; } .ds-state svg { width: 100%; height: 72px; } .ds-state span { display: block; padding: 4px 8px 5px; background: var(--enamel); font: 700 1.25rem/1.1 var(--display); letter-spacing: .01em; } .ds-line { fill: none; stroke: var(--petrol); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; } .ds-state-sealed { background: var(--frost) var(--glass); }"
+    },
+    {
+      "name": "Skip Link",
+      "kind": "custom",
+      "refersTo": "skip-link",
+      "description": "Keyboard-first skip link: petrol slab hidden at top -80px, revealed at top 12px on focus.",
+      "html": "<a class='ds-skip' href='#main'>Skip to content</a>",
+      "css": ".ds-skip { position: absolute; z-index: 10; left: 12px; top: -80px; padding: 12px 20px; border-radius: 12px; background: var(--petrol); color: var(--enamel); } .ds-skip:hover { text-decoration-thickness: 4px; } .ds-skip:focus { top: 12px; } .ds-skip:focus-visible { outline: 4px solid var(--petrol); outline-offset: 4px; } .ds-skip:active { top: 12px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Transfer Airlock",
+    "overview": "The rshc site is built as a two-chamber transfer airlock. A bolted petrol bulkhead splits every page into a data chamber and a legacy chamber with no connecting door, so the product's central truth (modern data protection and the historical shell compiler are separate modes with separate limits) is visible before a word is read. This refuses the generic terminal-hero and the feature-card page.\n\nThe world is industrial enamel and pressure glass. Enamel walls, petrol structure and pressure-glass windows belong to data mode; legacy orange is reserved for the historical compiler. Bolted bulkheads, hatched seams, stenciled wayfinding, condensed industrial type and mono commands carry the material story, and demonstrations are pressure windows whose frost shows the state of the file.\n\nThe visitor lands in the data chamber, reads the headline and install panel, watches a three-bay pressure-window demonstration move from readable to sealed to restored, and reaches the orange legacy plate only across the bulkhead that separates them. Motion is a single authored moment (a bay frosts over or vents clear), and every state remains legible without it.",
+    "keyCharacteristics": [
+      "Two chambers, one bolted bulkhead, no connecting door",
+      "Petrol and pressure glass for data; reserved orange for legacy",
+      "Stenciled condensed display type with mono commands",
+      "Flat tonal layering; no drop shadows",
+      "One authored motion moment, gated by prefers-reduced-motion",
+      "Synthetic demonstrations always labeled"
+    ],
+    "rules": [
+      {
+        "name": "The Reserved Orange Rule",
+        "body": "Legacy orange (#D97732) and legacy tint (#F3DFD0) appear only on historical-compiler surfaces; data-mode surfaces carry petrol, glass and enamel, so color alone always says which mode you are in.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Voices Rule",
+        "body": "Headings and labels speak in condensed stencil (Barlow Condensed 700), commands speak in mono, and reading text speaks in Barlow; the three roles never swap.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Connecting Door Rule",
+        "body": "Data and legacy content always sit in separate chambers divided by a bolted bulkhead (or its edge-on form, the 18px petrol wall between comparison columns); no component bridges the two modes.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Airlock Rule",
+        "body": "Never add drop shadows; elevation is built from borders, tonal panels and glass, so every surface reads as bolted plate rather than a floating card.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do build every page as two chambers separated by a bolted bulkhead, keeping data and legacy content in their own chambers.",
+      "Do use petrol #173B4D for structure, text and 4px borders on data surfaces, with enamel #E9EEF0 as the page background.",
+      "Do reserve legacy orange #D97732, legacy tint #F3DFD0 and ink #0B202C text for historical-compiler surfaces only.",
+      "Do set commands in the mono stack at 0.8125rem and keep every command readable and selectable without JavaScript.",
+      "Do keep the global focus-visible style: a 4px solid petrol outline at 4px offset.",
+      "Do use the single easing token cubic-bezier(.16, 1, .3, 1) and gate animation behind prefers-reduced-motion: no-preference.",
+      "Do label every demonstration as synthetic."
+    ],
+    "donts": [
+      "Don't place legacy orange or legacy tint on data-mode surfaces, or pressure glass on legacy surfaces.",
+      "Don't add drop shadows; depth comes from borders, tonal panels and glass.",
+      "Don't set body copy in Barlow Condensed or commands in a proportional face.",
+      "Don't bridge the two modes with a shared component, pipeline or color.",
+      "Don't redesign a chamber as a generic terminal hero or a feature-card grid; both are confirmed rejections."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "26353282794f39999955b317cec8980dd963f066d0348ecd25b5f0eb02ea8918"
+  }
+}

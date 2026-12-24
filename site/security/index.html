@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rshc security limits, release authentication and reporting</title>
+<meta name="description" content="What rshc's data mode and historical compiler do not protect against, how optional release authentication works and how to report a vulnerability.">
+<link rel="canonical" href="https://rshc.maxgfr.fr/security/">
+<meta name="theme-color" content="#E9EEF0">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="rshc">
+<meta property="og:title" content="rshc security limits">
+<meta property="og:description" content="Documented limits of data mode and the historical compiler, optional release authentication and vulnerability reporting.">
+<meta property="og:url" content="https://rshc.maxgfr.fr/security/">
+<meta property="og:image" content="https://rshc.maxgfr.fr/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A petrol wall separates rshc's data mode from its orange historical compiler chamber.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="rshc security limits">
+<meta name="twitter:description" content="Documented limits of data mode and the historical compiler, optional release authentication and vulnerability reporting.">
+<meta name="twitter:image" content="https://rshc.maxgfr.fr/assets/og.png">
+<link rel="icon" href="/assets/rshc-mark.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/barlow-condensed-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/barlow-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/site.js" defer></script>
+</head>
+<body class="security">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <a class="wordmark" href="/" aria-label="rshc home">
+    <svg class="stencil" viewBox="-5 -5 174 70" aria-hidden="true"><path d="M0 60V36Q0 20 16 20H22"/><path transform="translate(38)" d="M30 28Q30 20 22 20H8Q0 20 0 30Q0 40 8 40H22Q30 40 30 50Q30 60 22 60H8Q0 60 0 52"/><path transform="translate(86)" d="M0 0V60M11 20H16Q30 20 30 36V60"/><path transform="translate(134)" d="M30 32Q30 20 18 20H12Q0 20 0 32V48Q0 60 12 60H18Q30 60 30 48"/></svg>
+  </a>
+  <nav aria-label="Main">
+    <ul>
+      <li><a href="/files/"><span>Data mode</span></a></li>
+      <li><a href="/compiler/"><span>Compiler</span></a></li>
+      <li><a href="/security/" aria-current="page"><span>Security</span></a></li>
+      <li><a href="https://github.com/maxgfr/rshc"><span>GitHub</span></a></li>
+    </ul>
+  </nav>
+  <a class="button button-small" href="/#install">Install rshc</a>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="page-head">
+    <h1>Where rshc stops protecting you</h1>
+    <p class="lede">Data mode and the historical compiler have separate security models. This page summarises the limits documented in the repository. It makes no audit or certification claim.</p>
+    <svg class="stencil" viewBox="-5 -5 272 70" aria-hidden="true"><path d="M0-5V65M12 60H36"/><path transform="translate(54)" d="M0-5V65"/><path transform="translate(76)" d="M0 65V0L22 30L44 0V65"/><path transform="translate(142)" d="M0-5V65"/><path transform="translate(164)" d="M-4 0H44M20 12V65"/><path transform="translate(226)" d="M36 14Q36 0 22 0H14Q0 0 0 14Q0 30 18 30Q36 30 36 46Q36 60 22 60H14Q0 60 0 46"/></svg>
+  </div>
+
+  <div class="split">
+    <section class="split-side split-data" id="data" aria-labelledby="data-title">
+      <h2 id="data-title">Data mode</h2>
+      <ul class="points">
+        <li>Cryptography is delegated to the official pqbox CLI. What it protects depends on the suite you select and on how you manage your keys.</li>
+        <li>rshc never executes a decrypted file. It does not check whether the contents are safe for you to run.</li>
+        <li><code>pack</code> creates plain, readable archives. They imply neither encryption nor authenticity.</li>
+        <li>You must keep private keys out of distributed files and verify public keys independently.</li>
+        <li>No keys are shared with the compiler modes.</li>
+      </ul>
+    </section>
+    <div class="bulk" aria-hidden="true"></div>
+    <section class="split-side split-legacy" id="legacy" aria-labelledby="legacy-title">
+      <h2 id="legacy-title">Historical compiler</h2>
+      <ul class="points">
+        <li>It is an obfuscation tool, not DRM or a way to distribute authenticated software.</li>
+        <li>Without password protection, the decryption key is part of the executable. The script is not secret from someone who holds it.</li>
+        <li>Neither classic nor native mode is post-quantum.</li>
+        <li>A password protects the stored script, subject to its strength. It does not prevent inspection during execution.</li>
+        <li>The embedded SHA-256 checksum is a consistency check, not a signature or proof of origin.</li>
+      </ul>
+    </section>
+  </div>
+
+  <section class="section" id="recovery" aria-labelledby="recovery-title">
+    <h2 id="recovery-title">How a compiled script can be recovered</h2>
+    <p>A motivated attacker with full access to the binary can recover the script. The repository documents these routes:</p>
+    <dl class="limits">
+      <div><dt>Reading memory</dt><dd>The decrypted script exists in RAM while it runs. Tools such as gdb and Frida can read it.</dd></div>
+      <div><dt>Tracing the kernel</dt><dd>eBPF programs, modified tracers or kernel modules can intercept the call that starts the shell and capture the script.</dd></div>
+      <div><dt>Patching the binary</dt><dd>Anti-debugging checks can be removed from the executable.</dd></div>
+      <div><dt>Attacking RC4</dt><dd>RC4 alone is not cryptographically strong. Native mode's <code>--aes</code> option adds authenticated encryption, but without a password its key is still in the artifact.</dd></div>
+    </dl>
+  </section>
+
+  <section class="section" id="known-limits" aria-labelledby="known-title">
+    <h2 id="known-title">Known compiler limitations</h2>
+    <dl class="limits">
+      <div><dt>Host binding or password</dt><dd><code>--bind-host</code> and <code>-p</code> cannot be used together, because they share a payload field.</dd></div>
+      <div><dt>Network isolation is Linux only</dt><dd><code>--no-network</code> needs Linux network namespaces. Other systems reject the option when compiling. The binary fails to run if isolation cannot be applied.</dd></div>
+      <div><dt>False positives with -U</dt><dd>Environments that set sanitizer variables such as <code>ASAN_OPTIONS</code> can be treated as injection attempts.</dd></div>
+      <div><dt>Memory locking can fail</dt><dd>Locking may fail silently when the process limit is too low. Sensitive data may then be swapped to disk.</dd></div>
+      <div><dt>Timing and side files</dt><dd>There is no protection against timing attacks on decryption. The run counter file is visible on the file system.</dd></div>
+      <div><dt>The runner is not signature-checked</dt><dd>rshc checks that <code>rshc-runner</code> is not a symbolic link. It does not verify a cryptographic signature on it.</dd></div>
+    </dl>
+  </section>
+
+  <section class="section section-wide" id="release-authentication" aria-labelledby="release-title">
+    <h2 id="release-title">Release authentication is optional</h2>
+    <div class="prose">
+      <p><strong>Releases are unsigned unless the maintainer has configured both required key settings.</strong> A signed release includes <code>rshc-release.manifest</code> and <code>rshc-release.manifest.sig</code>. If either file is missing, you cannot authenticate that release this way.</p>
+      <p>When both are present, the manifest covers the release version and all six distribution files. Its signature uses ML-DSA-87 and ECDSA P-384 through pqbox.</p>
+      <h3>Verify a signed release</h3>
+      <p>Get the signing public key through a trusted channel that is independent of the download. Put all six binaries and both manifest files in one folder. Then run the verifier from a checkout of the repository:</p>
+      <div class="cmds">
+        <div class="cmd"><code>cargo install <span>pqbox-cli</span> <span>--version</span> <span>'=1.3.0'</span> <span>--locked</span></code></div>
+        <div class="cmd"><code>bash <span>scripts/release-auth.sh</span> verify vX.Y.Z <span>/path/to/trusted-key.pub</span> <span>/path/to/release-files</span></code></div>
+      </div>
+      <p>Replace the version and both paths with your own. The verifier does not execute the downloaded files, and it treats a missing or invalid signature as a failure.</p>
+      <p>Release authentication does not encrypt the binaries or change how compiled scripts behave.</p>
+    </div>
+  </section>
+
+  <section class="section section-wide" id="report" aria-labelledby="report-title">
+    <h2 id="report-title">Report a vulnerability</h2>
+    <div class="prose">
+      <p>Open an issue in the rshc repository with the label <code>security</code>. GitHub issues on a public repository are visible to everyone, so leave out private keys, passwords and personal data.</p>
+      <p><a href="https://github.com/maxgfr/rshc/issues">Open the issue tracker on GitHub</a></p>
+      <p><a href="https://github.com/maxgfr/rshc/blob/main/SECURITY.md">Read the full security model in SECURITY.md</a></p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <p>rshc is free software under the GNU General Public License v3.0. The historical compiler is a Rust port of <a href="https://github.com/neurobin/shc">SHC</a>. Data mode delegates cryptography to <a href="https://github.com/maxgfr/pqbox">pqbox</a>.</p>
+    <nav aria-label="Project">
+      <ul>
+        <li><a href="/#install">Install rshc</a></li>
+        <li><a href="https://github.com/maxgfr/rshc">GitHub</a></li>
+        <li><a href="https://github.com/maxgfr/rshc/releases">Releases</a></li>
+        <li><a href="/security/#report">Report a vulnerability</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

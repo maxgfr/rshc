@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rshc: post-quantum file protection and a separate shell compiler</title>
+<meta name="description" content="rshc encrypts and signs ordinary files through the official pqbox CLI. Its historical SHC-compatible shell compiler is a separate mode with separate limits.">
+<link rel="canonical" href="https://rshc.maxgfr.fr/">
+<meta name="theme-color" content="#E9EEF0">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="rshc">
+<meta property="og:title" content="rshc: two modes, no connecting door">
+<meta property="og:description" content="Encrypt and sign ordinary files through pqbox. The historical shell compiler is a separate mode with separate limits.">
+<meta property="og:url" content="https://rshc.maxgfr.fr/">
+<meta property="og:image" content="https://rshc.maxgfr.fr/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A petrol wall separates rshc's data mode from its orange historical compiler chamber.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="rshc: two modes, no connecting door">
+<meta name="twitter:description" content="Encrypt and sign ordinary files through pqbox. The historical shell compiler is a separate mode with separate limits.">
+<meta name="twitter:image" content="https://rshc.maxgfr.fr/assets/og.png">
+<link rel="icon" href="/assets/rshc-mark.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/barlow-condensed-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/barlow-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/site.js" defer></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "rshc",
+  "description": "Command-line tool with an independent data mode that delegates file encryption and signatures to the pqbox CLI, and a separate historical SHC-compatible shell script compiler.",
+  "url": "https://rshc.maxgfr.fr/",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "macOS, Linux",
+  "downloadUrl": "https://github.com/maxgfr/rshc/releases",
+  "installUrl": "https://rshc.maxgfr.fr/#install",
+  "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+  "sameAs": "https://github.com/maxgfr/rshc"
+}
+</script>
+</head>
+<body class="home">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <a class="wordmark" href="/" aria-label="rshc home">
+    <svg class="stencil" viewBox="-5 -5 174 70" aria-hidden="true"><path d="M0 60V36Q0 20 16 20H22"/><path transform="translate(38)" d="M30 28Q30 20 22 20H8Q0 20 0 30Q0 40 8 40H22Q30 40 30 50Q30 60 22 60H8Q0 60 0 52"/><path transform="translate(86)" d="M0 0V60M11 20H16Q30 20 30 36V60"/><path transform="translate(134)" d="M30 32Q30 20 18 20H12Q0 20 0 32V48Q0 60 12 60H18Q30 60 30 48"/></svg>
+  </a>
+  <nav aria-label="Main">
+    <ul>
+      <li><a href="/files/"><span>Data mode</span></a></li>
+      <li><a href="/compiler/"><span>Compiler</span></a></li>
+      <li><a href="/security/"><span>Security</span></a></li>
+      <li><a href="https://github.com/maxgfr/rshc"><span>GitHub</span></a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="airlock">
+
+    <section class="chamber-data" id="data" aria-labelledby="page-title">
+      <div class="chamber-inner">
+        <div class="hero">
+          <div>
+            <h1 id="page-title">Two modes, no <br>connecting door</h1>
+            <p class="lede">rshc protects ordinary files through the official <a href="https://github.com/maxgfr/pqbox">pqbox</a> CLI. Its historical shell compiler is a separate mode with separate commands.</p>
+          </div>
+          <div class="panel">
+            <a class="button" href="#install">Install rshc <svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 1V17M5 10L13 18L21 10M2 24H24"/></svg></a>
+            <p>macOS and Linux, with Homebrew</p>
+            <div class="cmd"><code>brew install maxgfr/tap/rshc</code></div>
+            <p>Cryptography also needs pqbox</p>
+            <div class="cmd"><code>cargo install <span>pqbox-cli</span> <span>--version</span> <span>'=1.3.0'</span> <span>--locked</span></code></div>
+          </div>
+        </div>
+
+        <section class="window switchable" aria-labelledby="demo-title">
+          <div class="window-head">
+            <p id="demo-title">Synthetic demonstration</p>
+            <p class="hint" id="demo-hint">Select a pane</p>
+          </div>
+          <div class="bays" role="radiogroup" aria-labelledby="demo-title demo-hint">
+            <div class="bay">
+              <input class="bay-input vh" type="radio" name="state" id="state-plain" aria-describedby="caption-plain">
+              <label class="pane" for="state-plain">
+                <svg viewBox="0 0 256 236" aria-hidden="true"><path class="line" d="M-600 178H856"/><path class="line paper" d="M78 26H152L178 52V174H78Z"/><path class="line" d="M152 26V52H178M96 76H160M96 98H160M96 120H142M96 142H154"/><path class="glare" d="M0 0H42L-68 236H-110ZM62 0H74L-36 236H-48Z"/></svg>
+                <span class="pane-label"><span>report.txt</span> <strong>Readable</strong></span>
+              </label>
+              <div class="caption" id="caption-plain"><code>report.txt</code><p>An ordinary file. It stays readable until step 1.</p></div>
+            </div>
+            <p class="step step-1">Step 1: seal</p>
+            <div class="bay">
+              <input class="bay-input vh" type="radio" name="state" id="state-sealed" aria-describedby="caption-sealed" checked>
+              <label class="pane" for="state-sealed">
+                <svg viewBox="0 0 256 236" aria-hidden="true"><path class="line" d="M-600 178H856"/><path class="line paper" d="M78 26H152L178 52V174H78Z"/><path class="line" d="M152 26V52H178M96 76H160M96 98H160M96 120H142M96 142H154"/></svg>
+                <span class="frost frost-in"></span>
+                <span class="pane-label"><span>report.pqb</span> <strong>Sealed</strong></span>
+              </label>
+              <div class="caption" id="caption-sealed"><code>rshc seal --to recipient.pub --input report.txt --output report.pqb</code><p>Encrypted to the recipient's public key, using pqbox-max by default.</p></div>
+            </div>
+            <p class="step step-2">Step 2: open</p>
+            <div class="bay">
+              <input class="bay-input vh" type="radio" name="state" id="state-open" aria-describedby="caption-open">
+              <label class="pane" for="state-open">
+                <svg viewBox="0 0 256 236" aria-hidden="true"><path class="line" d="M-600 178H856"/><path class="line paper" d="M78 26H152L178 52V174H78Z"/><path class="line" d="M152 26V52H178M96 76H160M96 98H160M96 120H142M96 142H154"/><path class="glare" d="M0 0H42L-68 236H-110ZM62 0H74L-36 236H-48Z"/></svg>
+                <span class="frost frost-out"></span>
+                <span class="pane-label"><span>restored.txt</span> <strong>Readable</strong></span>
+              </label>
+              <div class="caption" id="caption-open"><code>rshc open --key recipient.sec --input report.pqb --output restored.txt</code><p>Written back as ordinary data. rshc never executes it.</p></div>
+            </div>
+          </div>
+        </section>
+
+        <div class="floor">
+          <svg class="stencil" viewBox="-5 -5 220 70" aria-hidden="true"><path d="M0-5V65M12 0H22Q40 0 40 18V42Q40 60 22 60H12"/><path transform="translate(56)" d="M0 60V16Q0 0 16 0H24Q40 0 40 16V60M12 36H28"/><path transform="translate(112)" d="M-4 0H44M20 12V65"/><path transform="translate(170)" d="M0 60V16Q0 0 16 0H24Q40 0 40 16V60M12 36H28"/></svg>
+          <dl class="ops">
+            <div><dt>Sign, verify</dt><dd>File stays readable, signature is detached</dd></div>
+            <div><dt>Pack</dt><dd>Plain TAR archive, not encrypted</dd></div>
+            <div><dt>Open</dt><dd>Returns data, never executes it</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <div class="bulk"><p>No shared pipeline between these software modes</p></div>
+
+    <section class="chamber-legacy legacy" id="legacy" aria-labelledby="legacy-title">
+      <p class="entrance">Starts with its own command, <code>rshc legacy</code></p>
+      <div class="legacy-body">
+        <figure class="port">
+          <svg viewBox="-132 -132 264 264" aria-hidden="true"><circle r="132" fill="#173B4D"/><circle r="106" fill="#E9EEF0"/><g fill="#D97732"><circle cy="-119" r="6"/><circle cy="119" r="6"/><circle cx="-119" r="6"/><circle cx="119" r="6"/><circle cx="84" cy="84" r="6"/><circle cx="-84" cy="84" r="6"/><circle cx="84" cy="-84" r="6"/><circle cx="-84" cy="-84" r="6"/></g><g class="line"><path d="M-78-42H-42L-26-26V28H-78Z"/><path d="M-66-18H-46M-66-4H-40M-66 10H-52"/><path d="M-12 0H14M6-8L14 0L6 8"/><rect x="28" y="-36" width="54" height="64" rx="8" style="fill:#D97732"/><path d="M42-12L52-3L42 6M58 8H68"/></g><text x="-48" y="52">script.sh</text><text x="50" y="52">script.sh.x</text></svg>
+          <figcaption>Synthetic demonstration</figcaption>
+        </figure>
+        <div class="plate">
+          <h2 id="legacy-title">Historical compiler modes</h2>
+          <dl>
+            <dt>Classic, compatible with SHC, needs cc</dt>
+            <dd class="cmd"><code>rshc legacy -f script.sh</code></dd>
+            <dt>Native, uses the Rust runner, no cc</dt>
+            <dd class="cmd"><code>rshc legacy -f script.sh -n</code></dd>
+          </dl>
+          <p class="limit"><strong>Obfuscation, not confidentiality</strong>Without password protection, the generated artifact includes its decryption key. Neither mode is post-quantum.</p>
+          <p class="more"><a href="/compiler/">Compare the compiler modes</a></p>
+        </div>
+      </div>
+      <svg class="stencil" viewBox="-5 -5 332 70" aria-hidden="true"><path d="M0-5V65M12 60H36"/><path transform="translate(54)" d="M0-5V65M12 0H36M12 30H32M12 60H36"/><path transform="translate(108)" d="M40 16Q40 0 24 0H16Q0 0 0 16V44Q0 60 16 60H24Q40 60 40 44V34H22"/><path transform="translate(166)" d="M0 60V16Q0 0 16 0H24Q40 0 40 16V60M12 36H28"/><path transform="translate(224)" d="M40 16Q40 0 24 0H16Q0 0 0 16V24M0 36V44Q0 60 16 60H24Q40 60 40 44"/><path transform="translate(282)" d="M0-5V14Q0 30 20 30Q40 30 40 14V-5M20 42V65"/></svg>
+    </section>
+  </div>
+
+  <section class="section section-split" id="install" aria-labelledby="install-title">
+    <div>
+      <h2 id="install-title">Install rshc</h2>
+      <p class="intro">Homebrew installs rshc. The pqbox CLI is a separate install, and data mode needs it for every cryptographic operation.</p>
+    </div>
+    <div>
+      <ol class="pipeline">
+        <li>
+          <h3>Install rshc with Homebrew</h3>
+          <p>Works on macOS and Linux.</p>
+          <div class="cmd"><code>brew install maxgfr/tap/rshc</code></div>
+        </li>
+        <li>
+          <h3>Add pqbox for cryptography</h3>
+          <p>The Homebrew formula does not install pqbox. This command needs a Rust toolchain. You can skip it if you only use <code>pack</code>, which does not encrypt.</p>
+          <div class="cmd"><code>cargo install <span>pqbox-cli</span> <span>--version</span> <span>'=1.3.0'</span> <span>--locked</span></code></div>
+        </li>
+        <li>
+          <h3>List the data commands</h3>
+          <p>Then follow the <a href="/files/">data mode walkthrough</a> to create keys and seal a file.</p>
+          <div class="cmd"><code>rshc --help</code></div>
+        </li>
+      </ol>
+      <div class="other-ways">
+        <div>
+          <h3>Download a binary</h3>
+          <p><a href="https://github.com/maxgfr/rshc/releases">GitHub Releases</a> has builds for Linux x64, macOS x64 and macOS ARM64. Releases are unsigned unless the maintainer has configured signing keys. <a href="/security/#release-authentication">Check how release authentication works</a>.</p>
+        </div>
+        <div>
+          <h3>Build from source</h3>
+          <p>From a checkout of the <a href="https://github.com/maxgfr/rshc">repository</a>, with Rust 1.90 or newer:</p>
+          <div class="cmd"><code>cargo install <span>--path</span> . <span>--locked</span></code></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="modes" aria-labelledby="modes-title">
+    <h2 id="modes-title">Choose the mode that fits the file</h2>
+    <p>Data mode is the default and the recommended choice. The two compiler modes remain for existing SHC and rshc workflows.</p>
+    <p class="table-hint" id="modes-hint">Swipe horizontally to compare all modes.</p>
+    <section class="table-wrap" aria-label="Data and compiler mode comparison" aria-describedby="modes-hint" tabindex="0">
+      <table class="compare">
+        <thead>
+          <tr>
+            <td></td>
+            <th scope="col" class="is-data">Data mode</th>
+            <th scope="col" class="is-legacy wall">Classic compiler</th>
+            <th scope="col" class="is-legacy">Native compiler</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Starts with</th><td><code>rshc &lt;operation&gt;</code></td><td class="wall"><code>rshc legacy -f …</code></td><td><code>rshc legacy -n -f …</code></td></tr>
+          <tr><th scope="row">Use it to</th><td>Protect and authenticate ordinary files</td><td class="wall">Compile scripts the SHC way</td><td>Keep existing Rust runner workflows</td></tr>
+          <tr><th scope="row">Produces</th><td>Sealed files, signatures or a TAR archive</td><td class="wall">An executable compiled from generated C</td><td>An executable made from the Rust runner</td></tr>
+          <tr><th scope="row">Needs</th><td>pqbox CLI for cryptography, nothing extra for <code>pack</code></td><td class="wall"><code>cc</code></td><td>No C compiler</td></tr>
+          <tr><th scope="row">Cryptography</th><td>pqbox-max hybrid post-quantum suite by default</td><td class="wall">Legacy format, not post-quantum</td><td>Legacy format, not post-quantum</td></tr>
+          <tr><th scope="row">File contents</th><td>Never executed</td><td class="wall">Decrypted and executed at run time</td><td>Decrypted and executed at run time</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </section>
+
+  <section class="section" id="limits" aria-labelledby="limits-title">
+    <h2 id="limits-title">Know the limits before you rely on it</h2>
+    <dl class="limits">
+      <div><dt>Compiled scripts can be recovered</dt><dd>Without password protection, the decryption key ships inside the artifact, so anyone who holds the file has the key. Historical compilation is obfuscation, not confidentiality or DRM.</dd></div>
+      <div><dt>Passwords do not hide a running script</dt><dd>Native mode can derive its key from a password instead of storing it. That protects the stored script, subject to the strength of the password. It does not protect the script while it runs.</dd></div>
+      <div><dt>Post-quantum applies to data mode only</dt><dd>Data mode uses the pqbox-max suite by default. Neither compiler mode uses that format, and neither is post-quantum.</dd></div>
+      <div><dt>Pack does not encrypt</dt><dd><code>rshc pack</code> writes a readable TAR archive. Use <code>seal</code> separately when the contents must stay confidential.</dd></div>
+    </dl>
+    <p class="after"><a href="/security/">Read all documented security limits</a></p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <p>rshc is free software under the GNU General Public License v3.0. The historical compiler is a Rust port of <a href="https://github.com/neurobin/shc">SHC</a>. Data mode delegates cryptography to <a href="https://github.com/maxgfr/pqbox">pqbox</a>.</p>
+    <nav aria-label="Project">
+      <ul>
+        <li><a href="/#install">Install rshc</a></li>
+        <li><a href="https://github.com/maxgfr/rshc">GitHub</a></li>
+        <li><a href="https://github.com/maxgfr/rshc/releases">Releases</a></li>
+        <li><a href="/security/#report">Report a vulnerability</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Historical shell compiler: classic and native modes in rshc</title>
+<meta name="description" content="Compare rshc's classic SHC-compatible and native shell compiler modes: commands, requirements, options and limits. Obfuscation, not confidentiality or DRM.">
+<link rel="canonical" href="https://rshc.maxgfr.fr/compiler/">
+<meta name="theme-color" content="#D97732">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="rshc">
+<meta property="og:title" content="rshc historical compiler: classic and native modes">
+<meta property="og:description" content="Commands, requirements and limits of the two shell compiler modes. Obfuscation, not confidentiality.">
+<meta property="og:url" content="https://rshc.maxgfr.fr/compiler/">
+<meta property="og:image" content="https://rshc.maxgfr.fr/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A petrol wall separates rshc's data mode from its orange historical compiler chamber.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="rshc historical compiler: classic and native modes">
+<meta name="twitter:description" content="Commands, requirements and limits of the two shell compiler modes. Obfuscation, not confidentiality.">
+<meta name="twitter:image" content="https://rshc.maxgfr.fr/assets/og.png">
+<link rel="icon" href="/assets/rshc-mark.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/barlow-condensed-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/barlow-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/site.js" defer></script>
+</head>
+<body class="compiler legacy">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <a class="wordmark" href="/" aria-label="rshc home">
+    <svg class="stencil" viewBox="-5 -5 174 70" aria-hidden="true"><path d="M0 60V36Q0 20 16 20H22"/><path transform="translate(38)" d="M30 28Q30 20 22 20H8Q0 20 0 30Q0 40 8 40H22Q30 40 30 50Q30 60 22 60H8Q0 60 0 52"/><path transform="translate(86)" d="M0 0V60M11 20H16Q30 20 30 36V60"/><path transform="translate(134)" d="M30 32Q30 20 18 20H12Q0 20 0 32V48Q0 60 12 60H18Q30 60 30 48"/></svg>
+  </a>
+  <nav aria-label="Main">
+    <ul>
+      <li><a href="/files/"><span>Data mode</span></a></li>
+      <li><a href="/compiler/" aria-current="page"><span>Compiler</span></a></li>
+      <li><a href="/security/"><span>Security</span></a></li>
+      <li><a href="https://github.com/maxgfr/rshc"><span>GitHub</span></a></li>
+    </ul>
+  </nav>
+  <a class="button button-small" href="/#install">Install rshc</a>
+</header>
+
+<div class="shell shell-legacy">
+  <main id="main" tabindex="-1">
+    <div class="page-head">
+      <div>
+        <h1>Two historical shell compilers</h1>
+        <p class="lede">These modes turn a shell script into an executable that decrypts and runs it. They exist for compatibility with SHC and earlier rshc workflows. For confidential files, use <a href="/files/">data mode</a>.</p>
+        <svg class="stencil" viewBox="-5 -5 332 70" aria-hidden="true"><path d="M0-5V65M12 60H36"/><path transform="translate(54)" d="M0-5V65M12 0H36M12 30H32M12 60H36"/><path transform="translate(108)" d="M40 16Q40 0 24 0H16Q0 0 0 16V44Q0 60 16 60H24Q40 60 40 44V34H22"/><path transform="translate(166)" d="M0 60V16Q0 0 16 0H24Q40 0 40 16V60M12 36H28"/><path transform="translate(224)" d="M40 16Q40 0 24 0H16Q0 0 0 16V24M0 36V44Q0 60 16 60H24Q40 60 40 44"/><path transform="translate(282)" d="M0-5V14Q0 30 20 30Q40 30 40 14V-5M20 42V65"/></svg>
+      </div>
+      <figure class="port">
+        <svg viewBox="-132 -132 264 264" aria-hidden="true"><circle r="132" fill="#173B4D"/><circle r="106" fill="#E9EEF0"/><g fill="#D97732"><circle cy="-119" r="6"/><circle cy="119" r="6"/><circle cx="-119" r="6"/><circle cx="119" r="6"/><circle cx="84" cy="84" r="6"/><circle cx="-84" cy="84" r="6"/><circle cx="84" cy="-84" r="6"/><circle cx="-84" cy="-84" r="6"/></g><g class="line"><path d="M-78-42H-42L-26-26V28H-78Z"/><path d="M-66-18H-46M-66-4H-40M-66 10H-52"/><path d="M-12 0H14M6-8L14 0L6 8"/><rect x="28" y="-36" width="54" height="64" rx="8" style="fill:#D97732"/><path d="M42-12L52-3L42 6M58 8H68"/></g><text x="-48" y="52">script.sh</text><text x="50" y="52">script.sh.x</text></svg>
+        <figcaption>Synthetic demonstration</figcaption>
+      </figure>
+    </div>
+
+    <section class="section" id="limits" aria-labelledby="limits-title">
+      <h2 id="limits-title">Obfuscation, not confidentiality or DRM</h2>
+      <dl class="limits">
+        <div><dt>The key ships with the script</dt><dd>Without password protection, the generated artifact includes the decryption key. Anyone who holds the artifact can recover the script.</dd></div>
+        <div><dt>Not post-quantum</dt><dd>Neither historical mode uses data mode's post-quantum format, and neither is post-quantum. Both start from RC4, which is not cryptographically strong on its own.</dd></div>
+        <div><dt>Readable while it runs</dt><dd>The decrypted script exists in memory during execution. Debugging checks raise the effort needed to capture it, but they can be patched out of the binary.</dd></div>
+      </dl>
+    </section>
+
+    <section class="section" id="compare" aria-labelledby="compare-title">
+      <h2 id="compare-title">Classic or native</h2>
+      <p>Classic is the default within the historical compiler. Add <code>-n</code> to select native mode.</p>
+      <p class="table-hint" id="compare-hint">Swipe horizontally to compare both compilers.</p>
+      <section class="table-wrap" aria-label="Classic and native compiler comparison" aria-describedby="compare-hint" tabindex="0">
+        <table class="compare">
+          <thead><tr><td></td><th scope="col">Classic</th><th scope="col">Native</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Best for</th><td>SHC-compatible compilation</td><td>Existing Rust runner workflows</td></tr>
+            <tr><th scope="row">Needs</th><td>A C compiler, <code>cc</code> by default</td><td>The <code>rshc-runner</code> binary next to <code>rshc</code>, no C compiler</td></tr>
+            <tr><th scope="row">Builds</th><td>Generates C with an embedded RC4 runtime, compiles it, then strips it</td><td>Copies the runner and appends the encrypted payload</td></tr>
+            <tr><th scope="row">Base cipher</th><td>RC4</td><td>RC4, with optional AES-256-GCM or ChaCha20-Poly1305</td></tr>
+            <tr><th scope="row">Password</th><td>Not available</td><td>Available with <code>-p</code></td></tr>
+            <tr><th scope="row">Cross-compiling</th><td>Available with <code>-t</code></td><td>Not available</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </section>
+
+    <section class="section section-wide" id="classic" aria-labelledby="classic-title">
+      <h2 id="classic-title">Classic, compatible with SHC</h2>
+      <div class="prose">
+        <p>rshc encrypts the script, writes a C file with the data in random order and random padding, and compiles it with <code>cc</code>. The output is named <code>script.sh.x</code> unless you choose another name.</p>
+        <div class="cmds">
+          <div class="cmd"><code>rshc legacy -f script.sh</code></div>
+          <div class="cmd"><code>rshc -f script.sh -o binary</code></div>
+        </div>
+        <p>The second command shows the previous flag syntax. It still works without the <code>legacy</code> prefix.</p>
+        <h3>Compile for another platform</h3>
+        <p>Pass a target triple with <code>-t</code>. You need the matching C cross-compiler. For musl targets, rshc adds <code>-static</code>. The <code>CC</code> and <code>STRIP</code> variables override the tools it picks.</p>
+        <div class="cmd"><code>rshc -f script.sh -t <span>x86_64-unknown-linux-musl</span></code></div>
+      </div>
+    </section>
+
+    <section class="section section-wide" id="native" aria-labelledby="native-title">
+      <h2 id="native-title">Native, without a C compiler</h2>
+      <div class="prose">
+        <p>rshc copies its prebuilt Rust runner and appends the encrypted script to it.</p>
+        <div class="cmds">
+          <div class="cmd"><code>rshc legacy -f script.sh -n</code></div>
+          <div class="cmd"><code>rshc -n -f script.sh -o compiled_script</code></div>
+        </div>
+
+        <h3>Require a password</h3>
+        <p>With <code>-p</code>, the key is derived from the password with Argon2id and is not stored in the binary. If you do not choose a cipher, AES-256-GCM is enabled automatically.</p>
+        <div class="cmd"><code>rshc -f script.sh -n -p</code></div>
+        <p>A weak password can still be recovered by offline guessing, so use a strong, unique one. A password protects the stored script. It does not guarantee secrecy during execution.</p>
+
+        <h3>Native-only options</h3>
+        <section class="table-wrap" aria-label="Native-only options">
+          <table class="options">
+            <thead><tr><th scope="col">Option</th><th scope="col">What it does</th></tr></thead>
+            <tbody>
+              <tr><td><code>--aes</code></td><td>Adds an AES-256-GCM layer. Without <code>-p</code>, its key is in the artifact.</td></tr>
+              <tr><td><code>--chacha</code></td><td>Uses ChaCha20-Poly1305 instead. Without <code>-p</code>, its key is in the artifact.</td></tr>
+              <tr><td><code>--compress</code></td><td>Compresses the script before encryption.</td></tr>
+              <tr><td><code>--stdin-mode</code></td><td>Passes the script to the shell through standard input.</td></tr>
+              <tr><td><code>--max-runs &lt;N&gt;</code></td><td>Limits the number of executions, using a counter file stored beside the binary.</td></tr>
+              <tr><td><code>--bind-host</code></td><td>Binds the binary to this machine's identity. Cannot be combined with <code>-p</code>.</td></tr>
+              <tr><td><code>--no-network</code></td><td>Drops network access before execution. Linux only.</td></tr>
+              <tr><td><code>--anti-vm</code></td><td>Refuses to run when it detects a virtual machine.</td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+    </section>
+
+    <section class="section section-wide" id="shells" aria-labelledby="shells-title">
+      <h2 id="shells-title">Shells and options</h2>
+      <div class="prose">
+        <p>Both modes read the shebang line to find the interpreter, including <code>#!/usr/bin/env</code> forms. bash, sh, dash, zsh, ksh, csh, tcsh, fish, rc and perl are among the recognised names.</p>
+        <p>The README lists every shell and flag. You can also print the historical options:</p>
+        <div class="cmd"><code>rshc legacy --help</code></div>
+        <p><a href="https://github.com/maxgfr/rshc#options">See all options on GitHub</a></p>
+        <p><a href="/security/">Read the documented security limits</a></p>
+      </div>
+    </section>
+  </main>
+
+  <div class="bulk" aria-hidden="true"></div>
+  <nav class="wayout to-data" aria-label="Other mode"><a href="/files/"><span>Data mode is separate and recommended</span></a></nav>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <p>rshc is free software under the GNU General Public License v3.0. The historical compiler is a Rust port of <a href="https://github.com/neurobin/shc">SHC</a>. Data mode delegates cryptography to <a href="https://github.com/maxgfr/pqbox">pqbox</a>.</p>
+    <nav aria-label="Project">
+      <ul>
+        <li><a href="/#install">Install rshc</a></li>
+        <li><a href="https://github.com/maxgfr/rshc">GitHub</a></li>
+        <li><a href="https://github.com/maxgfr/rshc/releases">Releases</a></li>
+        <li><a href="/security/#report">Report a vulnerability</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

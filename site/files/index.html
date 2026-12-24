@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data mode: seal, open, sign and verify files with rshc</title>
+<meta name="description" content="Create keys, seal, open, sign and verify ordinary files with rshc and the official pqbox CLI. Includes the pqbox-max suite and unencrypted TAR archives.">
+<link rel="canonical" href="https://rshc.maxgfr.fr/files/">
+<meta name="theme-color" content="#E9EEF0">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="rshc">
+<meta property="og:title" content="rshc data mode: protect ordinary files with pqbox">
+<meta property="og:description" content="Commands for key generation, sealing, opening, signing and verifying files, plus plain TAR archives.">
+<meta property="og:url" content="https://rshc.maxgfr.fr/files/">
+<meta property="og:image" content="https://rshc.maxgfr.fr/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A petrol wall separates rshc's data mode from its orange historical compiler chamber.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="rshc data mode: protect ordinary files with pqbox">
+<meta name="twitter:description" content="Commands for key generation, sealing, opening, signing and verifying files, plus plain TAR archives.">
+<meta name="twitter:image" content="https://rshc.maxgfr.fr/assets/og.png">
+<link rel="icon" href="/assets/rshc-mark.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/barlow-condensed-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/barlow-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/site.js" defer></script>
+</head>
+<body class="files">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <a class="wordmark" href="/" aria-label="rshc home">
+    <svg class="stencil" viewBox="-5 -5 174 70" aria-hidden="true"><path d="M0 60V36Q0 20 16 20H22"/><path transform="translate(38)" d="M30 28Q30 20 22 20H8Q0 20 0 30Q0 40 8 40H22Q30 40 30 50Q30 60 22 60H8Q0 60 0 52"/><path transform="translate(86)" d="M0 0V60M11 20H16Q30 20 30 36V60"/><path transform="translate(134)" d="M30 32Q30 20 18 20H12Q0 20 0 32V48Q0 60 12 60H18Q30 60 30 48"/></svg>
+  </a>
+  <nav aria-label="Main">
+    <ul>
+      <li><a href="/files/" aria-current="page"><span>Data mode</span></a></li>
+      <li><a href="/compiler/"><span>Compiler</span></a></li>
+      <li><a href="/security/"><span>Security</span></a></li>
+      <li><a href="https://github.com/maxgfr/rshc"><span>GitHub</span></a></li>
+    </ul>
+  </nav>
+  <a class="button button-small" href="/#install">Install rshc</a>
+</header>
+
+<div class="shell shell-data">
+  <main id="main" tabindex="-1">
+    <div class="page-head">
+      <h1>Protect ordinary files with pqbox</h1>
+      <p class="lede">Data mode is the default way to run rshc. It hands every cryptographic operation to the official <a href="https://github.com/maxgfr/pqbox">pqbox</a> CLI, implements no cryptographic algorithms of its own and never executes decrypted file contents.</p>
+      <div class="head-demo">
+        <section class="window fixed" aria-labelledby="demo-title">
+          <div class="window-head"><p id="demo-title">Synthetic demonstration</p></div>
+          <div class="bays">
+            <div class="bay">
+              <div class="pane">
+                <svg viewBox="0 0 256 236" aria-hidden="true"><path class="line" d="M-600 178H856"/><path class="line paper" d="M78 26H152L178 52V174H78Z"/><path class="line" d="M152 26V52H178M96 76H160M96 98H160M96 120H142M96 142H154"/><path class="glare" d="M0 0H42L-68 236H-110ZM62 0H74L-36 236H-48Z"/></svg>
+                <span class="pane-label"><span>report.txt</span> <strong>Readable</strong></span>
+              </div>
+              <div class="caption"><p>The document itself. Signing does not hide its contents.</p></div>
+            </div>
+            <p class="step step-1">Step 1: sign</p>
+            <div class="bay">
+              <div class="pane">
+                <svg viewBox="0 0 256 236" aria-hidden="true"><path class="line" d="M-600 178H856"/><path class="line paper" d="M104 98V174L128 156L152 174V98Z"/><circle class="line paper" cx="128" cy="72" r="42"/><path class="line" d="M108 72L123 87L149 59"/><path class="glare" d="M0 0H42L-68 236H-110ZM62 0H74L-36 236H-48Z"/></svg>
+                <span class="pane-label"><span>report.sig</span> <strong>Detached</strong></span>
+              </div>
+              <div class="caption"><p>The signature is a separate file that travels alongside.</p></div>
+            </div>
+            <p class="step step-2">Step 2: verify</p>
+            <div class="bay">
+              <div class="pane">
+                <svg viewBox="0 0 256 236" aria-hidden="true"><path class="line" d="M-600 178H856"/><path class="line paper" d="M46 52H104L126 74V174H46Z"/><path class="line" d="M104 52V74H126M62 96H110M62 118H110M62 140H94"/><path class="line paper" d="M160 118V174L178 161L196 174V118Z"/><circle class="line paper" cx="178" cy="98" r="31"/><path class="line" d="M163 98L174 109L194 88"/><path class="glare" d="M0 0H42L-68 236H-110ZM62 0H74L-36 236H-48Z"/></svg>
+                <span class="pane-label"><span>Both files</span> <strong>Checked</strong></span>
+              </div>
+              <div class="caption"><p>pqbox checks both against the signer's public key.</p></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section class="section section-wide" aria-labelledby="setup-title">
+      <h2 id="setup-title">Install pqbox first</h2>
+      <div class="prose">
+        <p>The Homebrew formula for rshc does not install pqbox, so add it yourself. The documented version is 1.3.0.</p>
+        <div class="cmds">
+          <div class="cmd"><code>cargo install <span>pqbox-cli</span> <span>--version</span> <span>'=1.3.0'</span> <span>--locked</span></code></div>
+          <div class="cmd"><code>rshc --help</code></div>
+        </div>
+        <p>rshc forwards <code>keygen</code>, <code>seal</code>, <code>open</code>, <code>sign</code>, <code>verify</code>, <code>hash</code>, <code>info</code> and <code>selftest</code> to pqbox, including their arguments and exit status. Run <code>rshc &lt;operation&gt; --help</code> for the authoritative options.</p>
+        <p>To use a specific pqbox executable, set <code>PQBOX_BIN</code>. The <code>data</code> prefix is optional: <code>rshc seal</code> and <code>rshc data seal</code> are equivalent.</p>
+      </div>
+    </section>
+
+    <section class="section section-wide" id="seal" aria-labelledby="seal-title">
+      <h2 id="seal-title">Seal a file, then open it</h2>
+      <ol class="process prose">
+        <li>
+          <div class="state"><svg viewBox="0 0 140 72" aria-hidden="true"><g class="line"><circle cx="42" cy="36" r="14"/><path d="M56 36H104M90 36V49M104 36V52"/></g></svg><span>Key pair</span></div>
+          <div>
+            <p>Create a key pair for encryption. The next commands use <code>recipient.pub</code> to seal and <code>recipient.sec</code> to open.</p>
+            <div class="cmd"><code>rshc keygen kem <span>--out</span> recipient</code></div>
+          </div>
+        </li>
+        <li>
+          <div class="state state-sealed"><svg viewBox="0 0 140 72" aria-hidden="true"><path class="line paper" d="M48 8H78L92 22V64H48Z"/><path class="line" d="M78 8V22H92M58 36H82M58 48H76"/></svg><span>Sealed</span></div>
+          <div>
+            <p>Encrypt the file to the recipient's public key.</p>
+            <div class="cmd"><code>rshc seal <span>--to</span> recipient.pub <span>--input</span> report.txt <span>--output</span> report.pqb</code></div>
+          </div>
+        </li>
+        <li>
+          <div class="state"><svg viewBox="0 0 140 72" aria-hidden="true"><path class="line paper" d="M48 8H78L92 22V64H48Z"/><path class="line" d="M78 8V22H92M58 36H82M58 48H76"/></svg><span>Readable</span></div>
+          <div>
+            <p>Decrypt it with the private key. The result is ordinary data that rshc does not execute.</p>
+            <div class="cmd"><code>rshc open <span>--key</span> recipient.sec <span>--input</span> report.pqb <span>--output</span> restored.txt</code></div>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section class="section section-wide" id="sign" aria-labelledby="sign-title">
+      <h2 id="sign-title">Sign a file, then verify it</h2>
+      <ol class="process prose">
+        <li>
+          <div class="state"><svg viewBox="0 0 140 72" aria-hidden="true"><g class="line"><circle cx="42" cy="36" r="14"/><path d="M56 36H104M90 36V49M104 36V52"/></g></svg><span>Key pair</span></div>
+          <div>
+            <p>Create a separate key pair for signatures.</p>
+            <div class="cmd"><code>rshc keygen sign <span>--out</span> signer</code></div>
+          </div>
+        </li>
+        <li>
+          <div class="state"><svg viewBox="0 0 140 72" aria-hidden="true"><path class="line paper" d="M58 42V66L70 57L82 66V42Z"/><circle class="line paper" cx="70" cy="28" r="20"/><path class="line" d="M61 28L68 35L80 22"/></svg><span>Signed</span></div>
+          <div>
+            <p>Write a detached signature. <code>report.txt</code> itself stays readable and unencrypted.</p>
+            <div class="cmd"><code>rshc sign <span>--key</span> signer.sec <span>--input</span> report.txt <span>--output</span> report.sig</code></div>
+          </div>
+        </li>
+        <li>
+          <div class="state"><svg viewBox="0 0 140 72" aria-hidden="true"><path class="line" d="M44 38L62 56L98 18"/></svg><span>Verified</span></div>
+          <div>
+            <p>Check the file against the signature with the signer's public key. rshc returns pqbox's exit status.</p>
+            <div class="cmd"><code>rshc verify <span>--key</span> signer.pub <span>--input</span> report.txt <span>--sig</span> report.sig</code></div>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section class="section section-wide" id="suite" aria-labelledby="suite-title">
+      <h2 id="suite-title">The default pqbox-max suite</h2>
+      <div class="prose">
+        <p>pqbox selects its hybrid post-quantum suite by default, so none of the commands above need a suite option. Each part combines a post-quantum algorithm with an elliptic-curve one.</p>
+        <dl class="suite">
+          <div><dt>Key establishment</dt><dd>ML-KEM-1024 + P-384</dd></div>
+          <div><dt>Signatures</dt><dd>ML-DSA-87 + ECDSA P-384</dd></div>
+        </dl>
+        <p>What you get depends on the pqbox suite you select and on how you manage your keys. Keep private keys outside the files you distribute, and verify public keys independently.</p>
+      </div>
+    </section>
+
+    <section class="section section-wide" id="pack" aria-labelledby="pack-title">
+      <h2 id="pack-title">Pack makes a plain TAR, not a sealed one</h2>
+      <div class="prose">
+        <p><code>pack</code> creates an <strong>unencrypted</strong> TAR archive that anyone can read. It does not need the pqbox CLI, and it says nothing about who made the archive.</p>
+        <div class="cmd"><code>rshc pack -o documents.tar report.txt appendix.txt</code></div>
+        <ul class="points">
+          <li>It accepts regular files only.</li>
+          <li>It refuses to overwrite existing output.</li>
+          <li>It stores file names without their folders, so every name must be unique.</li>
+          <li>It stores files with non-executable permissions.</li>
+        </ul>
+        <p>Use <code>seal</code> separately when you need confidentiality.</p>
+        <p><a href="/security/">Read the documented security limits</a></p>
+      </div>
+    </section>
+  </main>
+
+  <div class="bulk" aria-hidden="true"></div>
+  <nav class="wayout to-legacy" aria-label="Other mode"><a href="/compiler/"><span>The shell compiler is a separate mode</span></a></nav>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <p>rshc is free software under the GNU General Public License v3.0. The historical compiler is a Rust port of <a href="https://github.com/neurobin/shc">SHC</a>. Data mode delegates cryptography to <a href="https://github.com/maxgfr/pqbox">pqbox</a>.</p>
+    <nav aria-label="Project">
+      <ul>
+        <li><a href="/#install">Install rshc</a></li>
+        <li><a href="https://github.com/maxgfr/rshc">GitHub</a></li>
+        <li><a href="https://github.com/maxgfr/rshc/releases">Releases</a></li>
+        <li><a href="/security/#report">Report a vulnerability</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

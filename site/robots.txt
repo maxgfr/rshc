@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rshc.maxgfr.fr/sitemap.xml
