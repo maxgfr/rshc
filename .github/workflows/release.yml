@@ -130,7 +130,7 @@ jobs:
 
       - name: Install pqbox CLI for release authentication
         if: vars.PQBOX_RELEASE_PUBLIC_KEY != ''
-        run: cargo install pqbox-cli --version '=1.3.0' --locked
+        run: cargo install pqbox-cli --version '=1.4.3' --locked
 
       - name: Sign and verify release manifest when configured
         env:

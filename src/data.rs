@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 use std::ffi::{OsStr, OsString};
 use std::fs::{self, OpenOptions};
-use std::io::Read;
+use std::io::{BufWriter, ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -66,11 +66,30 @@ pub fn run(mode: Mode) -> Result<i32> {
 }
 
 fn pack(output: &Path, files: &[PathBuf]) -> Result<()> {
+    // Path::file_name normalizes away trailing separators, but a destination
+    // ending in one cannot name the regular file we are about to create.
+    let raw = output.as_os_str().as_encoded_bytes();
+    if output.file_name().is_none()
+        || raw
+            .last()
+            .is_some_and(|&c| std::path::is_separator(char::from(c)))
+        || raw.ends_with(b"/.")
+        || (cfg!(windows) && raw.ends_with(b"\\."))
+    {
+        bail!("invalid archive destination: {}", output.display());
+    }
+    // Avoid reading and syncing an entire archive for an occupied name. The
+    // final persist_noclobber still handles a destination created later.
+    match fs::symlink_metadata(output) {
+        Ok(_) => bail!("archive output already exists: {}", output.display()),
+        Err(e) if e.kind() == ErrorKind::NotFound => {}
+        Err(e) => return Err(e).with_context(|| format!("cannot inspect {}", output.display())),
+    }
     // Match the archive's flat filename namespace before creating anything.
-    let mut names = HashSet::new();
+    let mut names = HashSet::with_capacity(files.len());
     for path in files {
         let name = path.file_name().context("invalid input filename")?;
-        if !names.insert(name.to_owned()) {
+        if !names.insert(name) {
             bail!("duplicate archive filename: {}", name.to_string_lossy());
         }
         let metadata = fs::symlink_metadata(path)
@@ -84,9 +103,11 @@ fn pack(output: &Path, files: &[PathBuf]) -> Result<()> {
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
-    let mut staged = tempfile::NamedTempFile::new_in(parent)?;
+    let mut staged = tempfile::NamedTempFile::new_in(parent)
+        .with_context(|| format!("cannot stage archive in {}", parent.display()))?;
     {
-        let mut archive = tar::Builder::new(staged.as_file_mut());
+        let mut writer = BufWriter::with_capacity(64 * 1024, staged.as_file_mut());
+        let mut archive = tar::Builder::new(&mut writer);
         for path in files {
             let mut options = OpenOptions::new();
             options.read(true);
@@ -112,14 +133,21 @@ fn pack(output: &Path, files: &[PathBuf]) -> Result<()> {
             header.set_mtime(0);
             let name = path.file_name().context("invalid input filename")?;
             let mut reader = file.take(size);
-            archive.append_data(&mut header, name, &mut reader)?;
+            archive
+                .append_data(&mut header, name, &mut reader)
+                .with_context(|| format!("cannot pack {}", path.display()))?;
             if reader.limit() != 0 || reader.get_ref().metadata()?.len() != size {
                 bail!("file changed while packing: {}", path.display());
             }
         }
-        archive.finish()?;
+        archive.finish().context("cannot finish TAR archive")?;
+        drop(archive);
+        writer.flush().context("cannot flush TAR archive")?;
     }
-    staged.as_file().sync_all()?;
+    staged
+        .as_file()
+        .sync_all()
+        .context("cannot sync TAR archive")?;
     staged
         .persist_noclobber(output)
         .with_context(|| format!("cannot create new archive {}", output.display()))?;

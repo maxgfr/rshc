@@ -6,8 +6,26 @@ use std::ffi::{OsStr, OsString};
 /// Prefer the independent data commands without changing historical option syntax.
 /// The explicit `legacy` prefix is an alias for the original parser.
 pub fn route_args(mut args: Vec<OsString>) -> Result<Vec<OsString>> {
-    let Some(first) = args.get(1).cloned() else {
-        args.extend([OsString::from("data"), OsString::from("--help")]);
+    // clap cannot resolve help for external subcommands. Normalize only complete
+    // help requests, leaving every argument of a forwarded operation untouched.
+    let help_operation = match args.as_slice() {
+        [_, h, mode] if h == "help" && mode == "legacy" => {
+            args.truncate(1);
+            args.push("--help".into());
+            return Ok(args);
+        }
+        [_, h, op] if h == "help" => Some(op),
+        [_, a, b, op] if (a == "data" && b == "help") || (a == "help" && b == "data") => Some(op),
+        _ => None,
+    };
+    if let Some(op) = help_operation.filter(|op| crate::data::is_operation(op)) {
+        let op = op.clone();
+        args.truncate(1);
+        args.extend(["data".into(), op, "--help".into()]);
+        return Ok(args);
+    }
+    let Some(first) = args.get(1) else {
+        args.extend(["data".into(), "--help".into()]);
         return Ok(args);
     };
     if first == OsStr::new("legacy") {
@@ -18,11 +36,10 @@ pub fn route_args(mut args: Vec<OsString>) -> Result<Vec<OsString>> {
         {
             bail!("legacy mode accepts historical options only; use the data command separately");
         }
-    } else if first == OsStr::new("data") && args.len() == 2 {
-        args.push(OsString::from("--help"));
-    } else if crate::data::is_operation(&first)
-        || (args.len() == 2 && (first == OsStr::new("--help") || first == OsStr::new("-h")))
-    {
+    } else if args.len() == 2 && matches!(first.to_str(), Some("help" | "data" | "-h" | "--help")) {
+        args.truncate(1);
+        args.extend(["data".into(), "--help".into()]);
+    } else if crate::data::is_operation(first) {
         args.insert(1, OsString::from("data"));
     }
     Ok(args)

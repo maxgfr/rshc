@@ -57,7 +57,7 @@ channel independent of the downloaded artifacts, download all six binaries
 and both manifest files into one directory, and use the verifier:
 
 ```bash
-cargo install pqbox-cli --version '=1.3.0' --locked
+cargo install pqbox-cli --version '=1.4.3' --locked
 bash scripts/release-auth.sh verify vX.Y.Z /path/to/trusted-key.pub /path/to/release-files
 ```
 
@@ -81,8 +81,8 @@ It uses the standard TAR library for readable archives and the official
 executables, generate a runner, or execute decrypted files.
 
 ```bash
-# Install the maintained cryptographic CLI (tested with version 1.3.0).
-cargo install pqbox-cli --version '=1.3.0' --locked
+# Install the maintained cryptographic CLI (tested with version 1.4.3).
+cargo install pqbox-cli --version '=1.4.3' --locked
 rshc --help
 
 # Post-quantum encryption of an ordinary document (default pqbox-max suite).
@@ -98,7 +98,8 @@ rshc verify --key signer.pub --input report.txt --sig report.sig
 
 The commands `keygen`, `seal`, `open`, `sign`, `verify`, `hash`, `info` and
 `selftest` forward their arguments and exit status directly to `pqbox`.
-Use `rshc <operation> --help` for the authoritative options. By default,
+Use `rshc <operation> --help` or `rshc help <operation>` for the available
+options. Both forms also work with the `data` prefix. By default,
 the cryptographic CLI selects its hybrid post-quantum `pqbox-max` suite:
 ML-KEM-1024 + P-384 for key establishment and ML-DSA-87 + ECDSA P-384 for
 signatures. The end-to-end tests verify this default without an explicit

@@ -24,7 +24,7 @@ INDEXED_PAGES = {
 }
 PAGES = {**INDEXED_PAGES, "404.html": "/404.html"}
 
-PQBOX_INSTALL = "cargo install pqbox-cli --version '=1.3.0' --locked"
+PQBOX_INSTALL = "cargo install pqbox-cli --version '=1.4.3' --locked"
 
 # Copy that must stay visible on each page (compared case-insensitively).
 REQUIRED_COPY = {

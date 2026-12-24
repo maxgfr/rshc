@@ -15,7 +15,13 @@ fn data_mode_help_lists_operations() {
 
 #[test]
 fn default_help_recommends_modern_mode() {
-    for args in [&[][..], &["--help"][..], &["-h"][..], &["data"][..]] {
+    for args in [
+        &[][..],
+        &["--help"][..],
+        &["-h"][..],
+        &["data"][..],
+        &["help"][..],
+    ] {
         Command::cargo_bin("rshc")
             .unwrap()
             .args(args)
@@ -30,14 +36,71 @@ fn default_help_recommends_modern_mode() {
 }
 
 #[test]
-fn explicit_legacy_help_preserves_historical_flags() {
+fn pack_help_is_local_with_or_without_the_data_prefix() {
+    for args in [
+        &["help", "pack"][..],
+        &["data", "help", "pack"],
+        &["help", "data", "pack"],
+    ] {
+        Command::cargo_bin("rshc")
+            .unwrap()
+            .env("PQBOX_BIN", "missing-pqbox")
+            .args(args)
+            .assert()
+            .success()
+            .stdout(predicate::str::contains("--output <ARCHIVE>"));
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn help_routes_only_known_operations_to_pqbox() {
+    for args in [
+        &["help", "hash"][..],
+        &["data", "help", "hash"],
+        &["help", "data", "hash"],
+    ] {
+        Command::cargo_bin("rshc")
+            .unwrap()
+            .env("PQBOX_BIN", "/bin/echo")
+            .args(args)
+            .assert()
+            .success()
+            .stdout("hash --help\n");
+    }
     Command::cargo_bin("rshc")
+        .unwrap()
+        .env("PQBOX_BIN", "/bin/echo")
+        .args(["data", "help", "unknown"])
+        .assert()
+        .failure();
+    Command::cargo_bin("rshc")
+        .unwrap()
+        .env("PQBOX_BIN", "/bin/echo")
+        .args(["hash", "--input", "help"])
+        .assert()
+        .success()
+        .stdout("hash --input help\n");
+}
+
+#[test]
+fn explicit_legacy_help_preserves_historical_flags() {
+    let direct = Command::cargo_bin("rshc")
         .unwrap()
         .args(["legacy", "--help"])
         .assert()
         .success()
         .stdout(predicate::str::contains("--file"))
-        .stdout(predicate::str::contains("--native"));
+        .stdout(predicate::str::contains("--native"))
+        .get_output()
+        .stdout
+        .clone();
+    Command::cargo_bin("rshc")
+        .unwrap()
+        .args(["help", "legacy"])
+        .assert()
+        .success()
+        .stdout(direct);
 }
 
 #[test]
@@ -102,6 +165,21 @@ fn data_mode_pack_is_a_readable_archive() {
 }
 
 #[test]
+fn data_pack_rejects_directory_syntax_before_reading_inputs() {
+    let dir = tempfile::tempdir().unwrap();
+    for output in ["new/", "new/.", "new/.."] {
+        Command::cargo_bin("rshc")
+            .unwrap()
+            .current_dir(dir.path())
+            .args(["pack", "-o", output, "absent"])
+            .assert()
+            .failure()
+            .stderr(predicate::str::contains("invalid archive destination"));
+    }
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+}
+
+#[test]
 fn data_pack_preserves_existing_output() {
     let dir = tempfile::tempdir().unwrap();
     let input = dir.path().join("document.txt");
@@ -116,6 +194,33 @@ fn data_pack_preserves_existing_output() {
         .assert()
         .failure();
     assert_eq!(std::fs::read(&output).unwrap(), b"existing archive");
+    // Even a missing input should not be inspected for an occupied destination.
+    Command::cargo_bin("rshc")
+        .unwrap()
+        .args(["pack", "-o"])
+        .arg(&output)
+        .arg(dir.path().join("missing"))
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("archive output already exists"));
+}
+
+#[cfg(unix)]
+#[test]
+fn data_pack_preserves_dangling_output_link() {
+    let dir = tempfile::tempdir().unwrap();
+    let output = dir.path().join("archive");
+    let target = dir.path().join("absent");
+    std::os::unix::fs::symlink(&target, &output).unwrap();
+    Command::cargo_bin("rshc")
+        .unwrap()
+        .args(["pack", "-o"])
+        .arg(&output)
+        .arg(&target)
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("already exists"));
+    assert_eq!(std::fs::read_link(output).unwrap(), target);
 }
 
 #[test]
