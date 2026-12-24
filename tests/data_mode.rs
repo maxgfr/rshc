@@ -54,6 +54,27 @@ fn pack_help_is_local_with_or_without_the_data_prefix() {
 
 #[cfg(unix)]
 #[test]
+fn delegated_operations_preserve_the_callers_locale() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = tempfile::tempdir().unwrap();
+    let stub = dir.path().join("pqbox");
+    std::fs::write(&stub, "#!/bin/sh\nprintf '%s' \"$LANG\"\n").unwrap();
+    std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o700)).unwrap();
+    for args in [&["hash"][..], &["data", "hash"], &["help", "hash"]] {
+        Command::cargo_bin("rshc")
+            .unwrap()
+            .env("LANG", "fr_FR.UTF-8")
+            .env("PQBOX_BIN", &stub)
+            .args(args)
+            .assert()
+            .success()
+            .stdout("fr_FR.UTF-8");
+    }
+}
+
+#[cfg(unix)]
+#[test]
 fn help_routes_only_known_operations_to_pqbox() {
     for args in [
         &["help", "hash"][..],

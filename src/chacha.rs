@@ -35,6 +35,21 @@ mod tests {
     use super::*;
 
     #[test]
+    fn test_chacha_known_answer() {
+        // Independently generated with OpenSSL via Node crypto, using a zero
+        // key, a 12-byte zero nonce, no AAD and 16 zero bytes of plaintext.
+        let ciphertext = [
+            0x9f, 0x07, 0xe7, 0xbe, 0x55, 0x51, 0x38, 0x7a, 0x98, 0xba, 0x97, 0x7c, 0x73, 0x2d,
+            0x08, 0x0d, 0xc3, 0x4a, 0x88, 0x04, 0x73, 0x20, 0xf5, 0x2a, 0xa2, 0xc6, 0x68, 0x3e,
+            0xf8, 0x08, 0x4d, 0x2f,
+        ];
+        assert_eq!(
+            chacha_decrypt(&ciphertext, &[0; 32], &[0; 12]).unwrap(),
+            [0; 16]
+        );
+    }
+
+    #[test]
     fn test_chacha_encrypt_decrypt_roundtrip() {
         let key = [0x42u8; 32];
         let plaintext = b"Hello, World! This is a secret script.";

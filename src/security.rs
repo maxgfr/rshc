@@ -297,20 +297,20 @@ pub fn verify_binary_integrity(
 
 /// Compute the SHA-256 hash of a file.
 pub fn hash_file(path: &std::path::Path) -> std::io::Result<[u8; 32]> {
-    use std::io::Read;
+    hash_reader(std::fs::File::open(path)?)
+}
 
-    let mut file = std::fs::File::open(path)?;
+fn hash_reader(mut reader: impl std::io::Read) -> std::io::Result<[u8; 32]> {
     let mut hasher = pqbox::hash::Hasher::new(pqbox::hash::Algorithm::Sha256);
-    let mut buf = vec![0u8; 8192];
+    let mut buf = [0u8; 8192];
     loop {
-        let n = file.read(&mut buf)?;
-        if n == 0 {
-            break;
+        match reader.read(&mut buf) {
+            Ok(0) => return Ok(hasher.finalize()),
+            Ok(n) => hasher.update(&buf[..n]),
+            Err(err) if err.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(err) => return Err(err),
         }
-        hasher.update(&buf[..n]);
     }
-
-    Ok(hasher.finalize())
 }
 
 /// Verify that a path is not a symlink (prevent binary substitution attacks).
@@ -1121,6 +1121,38 @@ mod tests {
 
         let expected = sha256(b"test file content");
         assert_eq!(hash1, expected);
+    }
+
+    #[test]
+    fn test_hash_reader_retries_only_interrupted_reads() {
+        use std::io::{self, ErrorKind, Read};
+
+        struct ShortReads(std::vec::IntoIter<io::Result<u8>>);
+        impl Read for ShortReads {
+            fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+                match self.0.next().transpose()? {
+                    Some(byte) => {
+                        buf[0] = byte;
+                        Ok(1)
+                    }
+                    None => Ok(0),
+                }
+            }
+        }
+
+        let chunks = vec![Ok(b'a'), Err(ErrorKind::Interrupted.into()), Ok(b'b')];
+        assert_eq!(
+            hash_reader(ShortReads(chunks.into_iter())).unwrap(),
+            sha256(b"ab")
+        );
+        let failure = vec![Ok(b'a'), Err(ErrorKind::InvalidData.into())];
+        assert_eq!(
+            hash_reader(ShortReads(failure.into_iter()))
+                .unwrap_err()
+                .kind(),
+            ErrorKind::InvalidData
+        );
+        assert_eq!(hash_reader(&b""[..]).unwrap(), sha256(b""));
     }
 
     #[test]

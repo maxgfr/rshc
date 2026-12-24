@@ -50,6 +50,18 @@ mod tests {
     }
 
     #[test]
+    fn test_aes_interoperates_with_pqbox_raw_format() {
+        let key = [0x42; 32];
+        for len in [0, 1, 15, 16, 17, 8193] {
+            let data = vec![0x35; len];
+            let (encrypted, nonce) = aes_encrypt(&data, &key).unwrap();
+            let raw = aead::encrypt_raw(Algorithm::Aes256Gcm, &key, &nonce, b"", &data).unwrap();
+            assert_eq!(encrypted, raw);
+            assert_eq!(aes_decrypt(&raw, &key, &nonce).unwrap(), data);
+        }
+    }
+
+    #[test]
     fn test_aes_encrypt_decrypt_roundtrip() {
         let key = [0x42u8; 32];
         let plaintext = b"Hello, World! This is a secret script.";
